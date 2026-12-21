@@ -154,6 +154,7 @@ See [README.Docker.md](README.Docker.md). The container serves Streamable HTTP o
 
 - MCP endpoint: `/mcp`
 - Health check: `/health`
+- Listens on `127.0.0.1` by default; see [HTTP mode security](#http-mode-security) before exposing it.
 
 ---
 
@@ -308,11 +309,9 @@ Using MCP servers **will consume more tokens** from your AI assistant's message 
 
 While the APIs are free, rate limits apply. Intensive usage may result in temporary blocks. Please refer to the client website for specific API usage limits.
 
-### CORS
+### HTTP mode security
 
-The current configuration allows requests from any origin, which is acceptable for local development but should be explicitly restricted before any production deployment.
-
-Note also that combining `allow_origins=["*"]` with `allow_credentials=True` is technically invalid per the CORS spec — browsers will reject credentialed cross-origin requests when the origin is a wildcard. Consider either disabling credentials or explicitly listing allowed origins.
+In HTTP mode (`--port`) the server listens on `127.0.0.1` only, rejects requests whose `Host` or `Origin` header is not localhost (DNS rebinding protection), and answers CORS only for localhost origins, without credentials. Exposing it is opt-in: `--host`, `--allowed-hosts`, `--allowed-origins`, and a bearer token in `BITCOIN_MCP_AUTH_TOKEN`. See [Remote clients](mcp_config/README.md#remote-clients-chatgpt-claudeai).
 
 ---
 

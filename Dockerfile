@@ -49,5 +49,6 @@ USER appuser
 # Expose the port that the application listens on.
 EXPOSE 3000
 
-# Run the server over Streamable HTTP (endpoint: /mcp).
-CMD ["bitcoin-mcp", "--port", "3000"]
+# Run the server over Streamable HTTP (endpoint: /mcp). Inside the container it must listen on
+# all interfaces to receive the published port; compose.yaml publishes it on 127.0.0.1 only.
+CMD ["bitcoin-mcp", "--port", "3000", "--host", "0.0.0.0"]

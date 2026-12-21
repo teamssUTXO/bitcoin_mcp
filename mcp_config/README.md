@@ -165,17 +165,39 @@ Your client should list 23 Bitcoin tools (names starting with `get_`). Then ask 
 
 ## Remote clients (ChatGPT, claude.ai…)
 
-Web apps such as ChatGPT connectors or claude.ai custom connectors cannot start a command on your computer. They connect to a server URL over HTTPS. Run the server in HTTP mode:
+Web apps such as ChatGPT connectors or claude.ai custom connectors cannot start a command on your computer: they connect to a server URL over **HTTPS**. Run the server in HTTP mode:
 
 ```bash
 uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --port 3000
 ```
 
-or with Docker (see [README.Docker.md](../README.Docker.md)). The MCP endpoint is `http://<host>:3000/mcp` and `http://<host>:3000/health` answers `{"status": "healthy"}`.
+or with Docker (see [README.Docker.md](../README.Docker.md)). The MCP endpoint is `/mcp`; `/health` answers `{"status": "healthy"}`.
 
-The web app then needs a public **HTTPS** address for that endpoint, for example through a reverse proxy or a tunnel.
+By default the server only listens on `127.0.0.1` and refuses requests whose `Host` or `Origin` is not localhost, so nothing outside your machine can use it. To make it reachable, opt in explicitly:
 
-> **Security warning:** in HTTP mode the server has no authentication, listens on all network interfaces and accepts requests from any origin. Anyone who can reach the URL can use it. Only expose it if you accept that, and never put secrets in its environment.
+| Setting | Command-line flag | Environment variable | Example |
+|---|---|---|---|
+| Address to listen on | `--host` | `BITCOIN_MCP_HOST` | `0.0.0.0` (all interfaces) |
+| Host names clients use | `--allowed-hosts` | `BITCOIN_MCP_ALLOWED_HOSTS` | `mcp.example.com` |
+| Browser apps allowed to call it (CORS) | `--allowed-origins` | `BITCOIN_MCP_ALLOWED_ORIGINS` | `https://app.example.com` |
+| Bearer token required on `/mcp` | – | `BITCOIN_MCP_AUTH_TOKEN` | output of `openssl rand -hex 32` |
+
+Lists are comma-separated. The token is read from the environment only, so it never shows up in the process list.
+
+Example, behind a reverse proxy or tunnel that serves `https://mcp.example.com`:
+
+```bash
+export BITCOIN_MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --port 3000 --allowed-hosts mcp.example.com
+```
+
+(The proxy runs on the same machine, so the server can keep listening on `127.0.0.1`.) A client that supports custom headers then connects with the token, for example Claude Code:
+
+```bash
+claude mcp add --transport http bitcoin https://mcp.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+> **Security warning:** without `BITCOIN_MCP_AUTH_TOKEN`, anyone who can reach the URL can use the server (the server logs a warning when it listens beyond localhost without a token). If your client cannot send an `Authorization` header, keep the URL private and accept that risk. The data served is public Bitcoin data, but an open server can be abused and get your IP rate-limited by the upstream APIs.
 
 ---
 

@@ -1,24 +1,27 @@
-# Docker 
+# Docker
 
-### Building and running your application
+### Build and run
 
-When you're ready, start your application by running:
-`docker compose up --build`.
+```bash
+docker compose up --build
+```
 
-Your application will be available at http://localhost:3000 (MCP endpoint: http://localhost:3000/mcp).
+The MCP endpoint is http://localhost:3000/mcp and http://localhost:3000/health answers `{"status": "healthy"}`.
 
-### Deploying your application to the cloud
+`compose.yaml` publishes the port on `127.0.0.1` only, so the server is reachable from this machine and not from your network.
 
-First, build your image, e.g.: `docker build -t myapp .`.
-If your cloud uses a different CPU architecture than your development
-machine (e.g., you are on a Mac M1 and your cloud provider is amd64),
-you'll want to build the image for that platform, e.g.:
-`docker build --platform=linux/amd64 -t myapp .`.
+### Exposing the server
 
-Then, push it to your registry, e.g. `docker push myregistry.com/myapp`.
+Before you remove `127.0.0.1:` from `compose.yaml` or deploy the image elsewhere, set these variables (in your shell or in a `.env` file next to `compose.yaml`):
 
-Consult Docker's [getting started](https://docs.docker.com/go/get-started-sharing/)
-docs for more detail on building and pushing.
+- `BITCOIN_MCP_AUTH_TOKEN`: clients must then send `Authorization: Bearer <token>`. Generate one with `openssl rand -hex 32`.
+- `BITCOIN_MCP_ALLOWED_HOSTS`: the host name clients use, e.g. `mcp.example.com`. Other `Host` headers are refused (DNS rebinding protection).
+- `BITCOIN_MCP_ALLOWED_ORIGINS`: only if a browser app calls the server, e.g. `https://app.example.com`.
 
-### References
-* [Docker's Python guide](https://docs.docker.com/language/python/)
+Put it behind HTTPS (reverse proxy or tunnel): the server itself speaks plain HTTP.
+
+### Deploying to the cloud
+
+Build the image, e.g. `docker build -t bitcoin-mcp .`. If your cloud uses a different CPU architecture than your machine (e.g. you are on an Apple Silicon Mac and the cloud is amd64), build for that platform: `docker build --platform=linux/amd64 -t bitcoin-mcp .`. Then push it to your registry, e.g. `docker push myregistry.com/bitcoin-mcp`.
+
+See Docker's [getting started](https://docs.docker.com/go/get-started-sharing/) docs for more on building and pushing.
