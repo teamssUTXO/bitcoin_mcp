@@ -20,6 +20,7 @@ class Config:
     CACHE_TTL_TIME: int = 60
     CACHE_MAX_ENTRIES: int = 128  # per API client
     MAX_RETRIES: int = 3
+    RATE_LIMIT_MAX_WAIT: int = 10  # seconds; a longer Retry-After fails fast instead of waiting
 
     # Timeout
     API_CONNECT_TIMEOUT: int = 5

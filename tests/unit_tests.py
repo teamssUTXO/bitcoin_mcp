@@ -476,6 +476,69 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
         # Should eventually succeed after retry
         self.assertIsNotNone(result)
 
+    def http_response(self, status, headers=None, json_body=None):
+        """A real httpx.Response, so raise_for_status() behaves as in production."""
+        import httpx
+
+        request = httpx.Request("GET", "https://test.example.com/test")
+        return httpx.Response(status, headers=headers or {}, json=json_body if json_body is not None else {}, request=request)
+
+    @patch("asyncio.sleep", new_callable=AsyncMock)
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_429_waits_retry_after_then_retries(self, mock_get, mock_sleep):
+        """HTTP 429 with a short Retry-After: wait that long, then retry"""
+        mock_get.side_effect = [self.http_response(429, {"Retry-After": "2"}), self.http_response(200, json_body={"ok": True})]
+
+        result = await self.client.get("/test")
+
+        self.assertEqual(result, {"ok": True})
+        mock_sleep.assert_awaited_once_with(2.0)
+
+    @patch("asyncio.sleep", new_callable=AsyncMock)
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_429_without_retry_after_uses_backoff(self, mock_get, mock_sleep):
+        """HTTP 429 without Retry-After is retried with the usual backoff"""
+        mock_get.side_effect = [self.http_response(429), self.http_response(200, json_body={"ok": True})]
+
+        self.assertEqual(await self.client.get("/test"), {"ok": True})
+        self.assertEqual(mock_sleep.await_count, 1)
+
+    @patch("asyncio.sleep", new_callable=AsyncMock)
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_429_with_long_retry_after_fails_fast(self, mock_get, mock_sleep):
+        """A Retry-After longer than RATE_LIMIT_MAX_WAIT is reported instead of waited"""
+        from bitcoin_mcp.api.client import APIError
+
+        mock_get.return_value = self.http_response(429, {"Retry-After": str(Config.RATE_LIMIT_MAX_WAIT + 50)})
+
+        with self.assertRaisesRegex(APIError, rf"rate limiting requests \(HTTP 429\), retry in {Config.RATE_LIMIT_MAX_WAIT + 50} s"):
+            await self.client.get("/test")
+        self.assertEqual(mock_get.call_count, 1)
+        mock_sleep.assert_not_awaited()
+
+    @patch("asyncio.sleep", new_callable=AsyncMock)
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_429_every_time_reports_rate_limit(self, mock_get, mock_sleep):
+        """Still rate limited after every retry: the error says so"""
+        from bitcoin_mcp.api.client import APIError
+
+        mock_get.return_value = self.http_response(429, {"Retry-After": "1"})
+
+        with self.assertRaisesRegex(APIError, r"rate limiting requests \(HTTP 429\)"):
+            await self.client.get("/test")
+        self.assertEqual(mock_get.call_count, Config.MAX_RETRIES + 1)
+
+    def test_retry_after_accepts_http_dates(self):
+        """Retry-After may be an HTTP date instead of a number of seconds"""
+        from datetime import datetime, timedelta, timezone
+        from email.utils import format_datetime
+        from bitcoin_mcp.api.client import retry_after_seconds
+
+        in_30s = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=30), usegmt=True)
+        self.assertAlmostEqual(retry_after_seconds(self.http_response(429, {"Retry-After": in_30s})), 30, delta=2)
+        self.assertIsNone(retry_after_seconds(self.http_response(429, {"Retry-After": "soon"})))
+        self.assertIsNone(retry_after_seconds(self.http_response(429)))
+
     @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
     async def test_get_no_retry_when_disabled(self, mock_get):
         """Test that retry doesn't happen when disabled"""

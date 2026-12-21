@@ -236,6 +236,7 @@ You can customize the server behavior by editing `src/bitcoin_mcp/config.py` (wh
 - `CACHE_TTL_TIME`: Cache time-to-live in seconds (default: `60`)
 - `CACHE_MAX_ENTRIES`: Maximum cached responses per API client; the least recently used is dropped beyond it (default: `128`)
 - `MAX_RETRIES`: Maximum retry attempts for failed requests (default: `3`)
+- `RATE_LIMIT_MAX_WAIT`: On HTTP 429, wait at most this many seconds as asked by `Retry-After` before retrying; a longer wait fails right away with a clear message (default: `10`)
 
 **Timeout Settings**
 - `API_CONNECT_TIMEOUT`: Connection timeout in seconds (default: `5.0`)

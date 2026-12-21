@@ -2,13 +2,29 @@ import random
 import asyncio
 import httpx
 from collections import OrderedDict
-from typing import Any
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from typing import Any, Optional
 import time
 
 from bitcoin_mcp.config import Config
 
 class APIError(Exception):
     """An upstream API call failed. The message is safe to show to the model."""
+
+
+def retry_after_seconds(response: httpx.Response) -> Optional[float]:
+    """Seconds asked by a Retry-After header (delay or HTTP date), or None without a usable one."""
+    value = response.headers.get("retry-after")
+    if not isinstance(value, str) or not value.strip():
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return float(value)
+    try:
+        return max(0.0, (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds())
+    except (TypeError, ValueError):
+        return None
 
 
 class TTLCache:
@@ -85,6 +101,7 @@ class APIClient:
             return cached
 
         for attempts in range(self.max_retry + 1):
+            wait: Optional[float] = None  # set when the API says how long to wait
             try:
                 response = await self.client.get(url)
                 response.raise_for_status()
@@ -105,6 +122,12 @@ class APIClient:
                     body = ""
                 error = f"{url} returned HTTP {status}" + (f": {body}" if body else "")
                 retryable = 500 <= status < 600
+                if status == 429:  # rate limited: wait as asked, unless it is too long for a tool call
+                    wait = retry_after_seconds(e.response)
+                    if wait is not None and wait > Config.RATE_LIMIT_MAX_WAIT:
+                        raise APIError(f"{url} is rate limiting requests (HTTP 429), retry in {wait:.0f} s") from e
+                    retryable = True
+                    error = f"{url} is rate limiting requests (HTTP 429)"
             except (httpx.TimeoutException, httpx.NetworkError) as e:
                 error = f"{url} unreachable ({type(e).__name__})"
                 retryable = True
@@ -112,5 +135,6 @@ class APIClient:
             if not self.enable_retry or not retryable or attempts >= self.max_retry:
                 raise APIError(error)
 
-            sleep_time = min(10, random.randint(0, 2**attempts)) # Exponential Backoff with Full Jitter
+            # Retry-After when given, else exponential backoff with full jitter
+            sleep_time = wait if wait is not None else min(10, random.randint(0, 2**attempts))
             await asyncio.sleep(sleep_time)
