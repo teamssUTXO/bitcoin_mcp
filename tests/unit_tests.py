@@ -35,6 +35,8 @@ import shutil
 from pathlib import Path
 from unittest.mock import Mock, AsyncMock, patch
 
+from bitcoin_mcp.config import Config
+
 
 
 # ============================================================================
@@ -359,53 +361,67 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
         from bitcoin_mcp.config import Config
 
         self.assertEqual(self.client.base_url, "https://test.example.com")
-        self.assertEqual(self.client.ttl, Config.CACHE_TTL_TIME)
+        self.assertEqual(self.client._cache.ttl, Config.CACHE_TTL_TIME)
+        self.assertEqual(self.client._cache.max_entries, Config.CACHE_MAX_ENTRIES)
         self.assertEqual(self.client.max_retry, Config.MAX_RETRIES)
         self.assertTrue(self.client.enable_cache)
         self.assertTrue(self.client.enable_retry)
 
-    def test_cache_save_and_retrieve(self):
-        """Test that cache saves and retrieves data correctly"""
-        test_key = "test_endpoint"
-        test_data = {"key": "value"}
+    def http_ok(self, mock_get):
+        """Make every HTTP call succeed; each response says which URL it came from."""
+        def respond(url):
+            response = Mock()
+            response.json.return_value = {"url": url}
+            response.raise_for_status = Mock()
+            return response
+        mock_get.side_effect = respond
 
-        # Save to cache
-        self.client._save_to_cache(test_key, test_data)
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_cache_expires_after_ttl(self, mock_get):
+        """A response is reused within the TTL and fetched again after it"""
+        self.http_ok(mock_get)
+        now = time.monotonic()
 
-        # Retrieve from cache
-        cached_data = self.client._get_from_cache(test_key)
+        with patch("time.monotonic", return_value=now):
+            await self.client.get("/test")
+        with patch("time.monotonic", return_value=now + Config.CACHE_TTL_TIME - 1):
+            await self.client.get("/test")
+        self.assertEqual(mock_get.call_count, 1)
 
-        self.assertEqual(cached_data, test_data)
+        with patch("time.monotonic", return_value=now + Config.CACHE_TTL_TIME + 1):
+            await self.client.get("/test")
+        self.assertEqual(mock_get.call_count, 2)
 
-    def test_cache_expiration(self):
-        """Test that cache expires after TTL"""
-        test_key = "test_endpoint"
-        test_data = {"key": "value"}
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_cache_size_is_bounded(self, mock_get):
+        """Distinct URLs never grow the cache beyond its limit; the least recently used goes first"""
+        self.http_ok(mock_get)
+        limit = Config.CACHE_MAX_ENTRIES
 
-        # Save to cache with old timestamp
-        old_timestamp = time.time() - (self.client.ttl + 10)
-        self.client._cache[test_key] = (test_data, old_timestamp)
+        await self.client.get("/kept")
+        for i in range(limit * 3):
+            await self.client.get(f"/tx/{i}")
+            await self.client.get("/kept")  # used all along, so never evicted
 
-        # Try to retrieve - should return None
-        cached_data = self.client._get_from_cache(test_key)
+        self.assertEqual(len(self.client._cache), limit)
+        calls = mock_get.call_count
+        await self.client.get("/kept")
+        await self.client.get(f"/tx/{limit * 3 - 1}")  # most recent: still cached
+        self.assertEqual(mock_get.call_count, calls)
+        await self.client.get("/tx/0")  # oldest: evicted, fetched again
+        self.assertEqual(mock_get.call_count, calls + 1)
 
-        self.assertIsNone(cached_data)
-
-    def test_cache_disabled(self):
-        """Test that cache can be disabled"""
+    @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
+    async def test_cache_disabled(self, mock_get):
+        """With the cache disabled every call goes to the API and nothing is stored"""
+        self.http_ok(mock_get)
         self.client.enable_cache = False
-        test_key = "test_endpoint"
-        test_data = {"key": "value"}
 
-        # Save should not cache
-        self.client._save_to_cache(test_key, test_data)
+        await self.client.get("/test")
+        await self.client.get("/test")
 
-        # Cache should be empty
+        self.assertEqual(mock_get.call_count, 2)
         self.assertEqual(len(self.client._cache), 0)
-
-        # Retrieve should return None
-        cached_data = self.client._get_from_cache(test_key)
-        self.assertIsNone(cached_data)
 
     @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
     async def test_get_successful_request(self, mock_get):

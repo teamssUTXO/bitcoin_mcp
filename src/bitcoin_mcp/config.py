@@ -18,6 +18,7 @@ class Config:
 
     # APIs Management
     CACHE_TTL_TIME: int = 60
+    CACHE_MAX_ENTRIES: int = 128  # per API client
     MAX_RETRIES: int = 3
 
     # Timeout

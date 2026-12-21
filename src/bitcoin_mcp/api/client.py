@@ -1,13 +1,47 @@
 import random
 import asyncio
 import httpx
-from typing import Dict, Any
+from collections import OrderedDict
+from typing import Any
 import time
 
 from bitcoin_mcp.config import Config
 
 class APIError(Exception):
     """An upstream API call failed. The message is safe to show to the model."""
+
+
+class TTLCache:
+    """Bounded cache: entries expire after `ttl` seconds, and beyond `max_entries`
+    the least recently used one is dropped, so memory stays bounded whatever the inputs."""
+
+    def __init__(self, ttl: float, max_entries: int):
+        self.ttl: float = ttl
+        self.max_entries: int = max_entries
+        self._entries: OrderedDict[str, tuple[float, Any]] = OrderedDict()  # key -> (expires_at, value)
+
+    def get(self, key: str) -> Any:
+        entry = self._entries.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if time.monotonic() >= expires_at:
+            del self._entries[key]
+            return None
+        self._entries.move_to_end(key)
+        return value
+
+    def set(self, key: str, value: Any) -> None:
+        self._entries[key] = (time.monotonic() + self.ttl, value)
+        self._entries.move_to_end(key)
+        while len(self._entries) > self.max_entries:
+            self._entries.popitem(last=False)
+
+    def clear(self) -> None:
+        self._entries.clear()
+
+    def __len__(self) -> int:
+        return len(self._entries)
 
 
 # docs = https://www.python-httpx.org/
@@ -23,13 +57,12 @@ class APIClient:
             write=Config.API_WRITE_TIMEOUT,
             pool=Config.API_POOL_TIMEOUT
         )
-        self.ttl: int = Config.CACHE_TTL_TIME
         self.max_retry: int = Config.MAX_RETRIES
 
         self.enable_retry: bool = Config.ENABLE_RETRY
         self.enable_cache: bool = Config.ENABLE_CACHE
 
-        self._cache: Dict[str, tuple] = {}
+        self._cache: TTLCache = TTLCache(ttl=Config.CACHE_TTL_TIME, max_entries=Config.CACHE_MAX_ENTRIES)
 
         self.client = httpx.AsyncClient(timeout=self.timeout)
 
@@ -43,29 +76,11 @@ class APIClient:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.close()
 
-    def _get_from_cache(self, key: str):
-        if not self.enable_cache:
-            return None
-
-        entry = self._cache.get(key)
-        if not entry:
-            return None
-
-        data, timestamp = entry
-        if time.time() - timestamp < self.ttl:
-            return data
-
-        return None
-
-    def _save_to_cache(self, key: str, data: Any):
-        if self.enable_cache:
-            self._cache[key] = (data, time.time())
-
     async def get(self, endpoint: str) -> Any:
         """GET with TTL cache. Raises APIError when the call fails."""
         url = f"{self.base_url}{endpoint}"
 
-        cached = self._get_from_cache(url)
+        cached = self._cache.get(url) if self.enable_cache else None
         if cached is not None:
             return cached
 
@@ -79,7 +94,8 @@ class APIClient:
                 except ValueError:
                     data = response.text
 
-                self._save_to_cache(url, data)
+                if self.enable_cache:
+                    self._cache.set(url, data)
                 return data
 
             except httpx.HTTPStatusError as e:
