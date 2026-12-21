@@ -1,6 +1,7 @@
 """Record real API responses used by the analyzer tests.
 
-Run from the repo root:  uv run python tests/record_fixtures.py
+Run from the repo root:  uv run python tests/record_fixtures.py [SCENARIO ...]
+With no argument every scenario is recorded again.
 Each scenario calls one analyzer method against the live APIs and saves every
 response it fetched to tests/fixtures/<scenario>.json, keyed by URL. The tests
 replay those files, so they need no network.
@@ -19,9 +20,11 @@ from src.api import close_all_api_clients  # noqa: E402
 from src.core.blocks import BlockAnalyzer  # noqa: E402
 from src.core.market import MarketAnalyzer  # noqa: E402
 from src.core.mining import MiningPoolAnalyzer  # noqa: E402
+from src.core.network import NetworkAnalyzer  # noqa: E402
 from src.core.transactions import TransactionAnalyzer  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures"
+WANTED = set(sys.argv[1:])  # scenario names to record; empty means all
 
 # First transaction between two people (block 170): P2PK input and outputs.
 P2PK_TXID = "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
@@ -46,12 +49,16 @@ def shrink(url: str, data):
             coin.get("item", {}).get("data", {}).pop("sparkline", None)
         for item in data["categories"] + data["nfts"]:
             item.get("data", {}).pop("sparkline", None)
+    if url.endswith("/mempool") and isinstance(data, dict):
+        data["fee_histogram"] = data.get("fee_histogram", [])[:5]
     if "/rawaddr/" in url and isinstance(data, dict):
         data["txs"] = data.get("txs", [])[:5]
     return data
 
 
 async def record(name: str, call):
+    if WANTED and name not in WANTED:
+        return
     recorded = {}
     original = APIClient.get
 
@@ -71,23 +78,28 @@ async def record(name: str, call):
     print(f"{name}: {len(recorded)} response(s), {path.stat().st_size // 1024} KiB, output {len(output or '')} chars")
 
 
+async def find_segwit_tx(mempool):
+    tip = await mempool.get("/blocks/tip/hash")
+    txids = await mempool.get(f"/block/{tip}/txids")
+    for txid in txids[1:40]:
+        tx = await mempool.get(f"/tx/{txid}")
+        if tx["weight"] < tx["size"] * 4 and len(tx["vout"]) <= 4:
+            address = next(o["scriptpubkey_address"] for o in tx["vout"] if o.get("scriptpubkey_address"))
+            return txid, address
+    raise AssertionError("no small segwit tx found in the tip block")
+
+
 async def main():
     FIXTURES.mkdir(exist_ok=True)
     mempool = get_mempool_client()
 
     # A recent SegWit transaction (vsize < size) and one of its output addresses.
-    tip = await mempool.get("/blocks/tip/hash")
-    txids = await mempool.get(f"/block/{tip}/txids")
     segwit_txid, address = None, None
-    for txid in txids[1:40]:
-        tx = await mempool.get(f"/tx/{txid}")
-        if tx["weight"] < tx["size"] * 4 and len(tx["vout"]) <= 4:
-            segwit_txid = txid
-            address = next(o["scriptpubkey_address"] for o in tx["vout"] if o.get("scriptpubkey_address"))
-            break
-    assert segwit_txid, "no small segwit tx found in the tip block"
+    if not WANTED or WANTED & {"tx_segwit", "address_transactions"}:
+        segwit_txid, address = await find_segwit_tx(mempool)
 
     blocks, txs, mining, market = BlockAnalyzer(), TransactionAnalyzer(), MiningPoolAnalyzer(), MarketAnalyzer()
+    await record("network_state", NetworkAnalyzer().get_network_stats)
     await record("blocks_latest", blocks.get_latest_blocks_info)
     await record("block_latest_summary", blocks.get_latest_block_summary)
     await record("tx_p2pk", lambda: txs.get_tx_inputs_outputs(P2PK_TXID))

@@ -17,6 +17,7 @@ from src.api.client import APIClient  # noqa: E402
 from src.core.blocks import BlockAnalyzer  # noqa: E402
 from src.core.market import MarketAnalyzer  # noqa: E402
 from src.core.mining import MiningPoolAnalyzer  # noqa: E402
+from src.core.network import NetworkAnalyzer  # noqa: E402
 from src.core.transactions import TransactionAnalyzer  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -40,10 +41,10 @@ class FixtureTest(unittest.IsolatedAsyncioTestCase):
     fixture: str
 
     def setUp(self):
-        responses = load(self.fixture)
+        self.responses = load(self.fixture)  # tests may edit it before calling the analyzer
 
         async def fake_get(client, endpoint):
-            return responses[f"{client.base_url}{endpoint}"]
+            return self.responses[f"{client.base_url}{endpoint}"]
 
         patcher = patch.object(APIClient, "get", fake_get)
         patcher.start()
@@ -192,6 +193,48 @@ class TestMarketTrending(FixtureTest):
         out = await MarketAnalyzer().get_trending_nfts()
 
         self.assertIn(f"24h Change: {float(nft['floor_price_in_usd_24h_percentage_change']):+.2f}%", out)
+
+
+class TestNetwork(FixtureTest):
+    fixture = "network_state"
+
+    def part(self, url_part):
+        return next(data for url, data in self.responses.items() if url_part in url)
+
+    async def test_overview_comes_from_mempool_space_with_correct_units(self):
+        hashrate = self.part("/hashrate/3d")
+        tip = int(self.part("/blocks/tip/height"))
+        out = await NetworkAnalyzer().get_network_stats()
+
+        self.assertTrue(all("mempool.space" in url for url in self.responses))
+        self.assertIn(f"Block Height: {tip:,}\n", out)
+        self.assertIn(f"Hashrate: {hashrate['currentHashrate'] / 1e18:.2f} EH/s", out)
+        # 144 blocks at the post-2024 subsidy of 3.125 BTC
+        self.assertIn("New Supply (block subsidy): 450.00000000 BTC", out)
+
+    async def test_issued_supply_is_computed_from_height(self):
+        tip = int(self.part("/blocks/tip/height"))
+        self.assertGreaterEqual(tip, 840_000)  # 4th halving epoch
+        expected_btc = 19_687_500 + (tip - 840_000 + 1) * 3.125
+        out = await NetworkAnalyzer().get_network_stats()
+
+        self.assertIn(f"Issued Supply: {expected_btc:,.8f} BTC", out)
+
+    async def test_health_is_excellent_on_a_normal_day(self):
+        out = await NetworkAnalyzer().get_network_health()
+
+        self.assertTrue(out.startswith("Network Status: Excellent (100/100)"))
+        self.assertIn("No issues detected", out)
+
+    async def test_health_flags_hashrate_drop_and_congestion(self):
+        self.part("/difficulty-adjustment")["difficultyChange"] = -15.0
+        self.part("/api/mempool")["vsize"] = 200_000_000  # 200 blocks of backlog
+
+        out = await NetworkAnalyzer().get_network_health()
+
+        self.assertTrue(out.startswith("Network Status: Fair (55/100)"))
+        self.assertIn("Hashrate dropping (estimated difficulty change -15.0%)", out)
+        self.assertIn("Congested mempool (~200 blocks of backlog)", out)
 
 
 if __name__ == "__main__":

@@ -5,32 +5,31 @@ async def get_bitcoin_network_overview() -> str:
     """
     Use this for general Bitcoin blockchain questions about current state, health, or status.
 
-    Provides comprehensive network overview across five key areas:
+    Provides a network overview across five areas (source: mempool.space):
 
-    **Network Statistics:**
-    - Current market price in USD
-    - Network hashrate in TH/s (total mining power)
+    **Network:**
+    - Current block height
+    - Market price in USD
+    - Network hashrate in EH/s (total mining power)
     - Current mining difficulty
-    - Next difficulty adjustment block height
 
-    **Block Metrics:**
-    - Blocks mined in the last 24 hours
-    - Total blocks in the blockchain
-    - Average time between blocks (target: 10 minutes)
-    - Average block size in bytes
+    **Difficulty Adjustment:**
+    - Block height and estimated date of the next adjustment
+    - Progress of the current epoch
+    - Average time between blocks in this epoch (target: 10 minutes)
+    - Estimated difficulty change
 
-    **Transaction Activity:**
-    - Total transactions in the last 24 hours
-    - Estimated BTC sent in 24h
-    - Estimated transaction volume in USD
+    **Last 144 Blocks (~24 hours):**
+    - Number of transactions
+    - Total fees in BTC
+    - New supply (block subsidy) in BTC
+    - Miner revenue in BTC and USD
 
-    **Mining Economics:**
-    - BTC mined in the last 24 hours (new supply)
-    - Total transaction fees collected in 24h (in BTC)
-    - Total miner revenue in BTC and USD
+    **Mempool:**
+    - Pending transactions, size in vMB (and how many blocks it would fill), pending fees
 
-    **Supply Information:**
-    - Total BTC in circulation
+    **Supply:**
+    - Total BTC issued so far, and its share of the 21 million cap
     """
     return await get_network_analyser_client().get_network_stats()
 
@@ -62,10 +61,12 @@ async def get_bitcoin_network_health() -> str:
     Use this to get a simplified health assessment of the Bitcoin network with a single score and status label.
 
     Returns a concise health summary in string format:
-    - Network status label (e.g., "Healthy", "Degraded", "Critical")
+    - Network status label ("Excellent", "Good", "Fair" or "Poor")
     - Numerical health score out of 100 (0-100 scale)
+    - The indicators behind it: average block time, estimated difficulty change, mempool backlog, transactions of the last 144 blocks
+    - Detected issues, if any
 
-    The health score is a composite metric that considers factors like block production consistency, hashrate stability and transactions volume.
+    The score starts at 100 and drops for slow or fast blocks, a hashrate drop (estimated difficulty change below -10%), a mempool backlog above one day of blocks, and low transaction volume.
     """
     return await get_network_analyser_client().get_network_health()
 

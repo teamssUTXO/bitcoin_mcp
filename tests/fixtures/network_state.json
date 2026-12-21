@@ -1,0 +1,80 @@
+{
+ "https://mempool.space/api/blocks/tip/height": 981072,
+ "https://mempool.space/api/mempool": {
+  "count": 82070,
+  "fee_histogram": [
+   [
+    5.1093473,
+    50482
+   ],
+   [
+    4.002939,
+    50608
+   ],
+   [
+    3.0199468,
+    50686
+   ],
+   [
+    2.5291004,
+    50081
+   ],
+   [
+    2.0839121,
+    52863
+   ]
+  ],
+  "total_fee": 6435171,
+  "vsize": 36436168
+ },
+ "https://mempool.space/api/v1/difficulty-adjustment": {
+  "adjustedTimeAvg": 620167,
+  "difficultyChange": -3.1772831162432458,
+  "estimatedRetargetDate": 1798310057240,
+  "expectedBlocks": 1339.5616666666667,
+  "nextRetargetHeight": 981792,
+  "previousRetarget": -7.176806430652192,
+  "previousTime": 1797059800,
+  "progressPercent": 64.28571428571429,
+  "remainingBlocks": 720,
+  "remainingTime": 446520240,
+  "timeAvg": 620167,
+  "timeOffset": 0
+ },
+ "https://mempool.space/api/v1/mining/hashrate/3d": {
+  "currentDifficulty": 134676186573113.9,
+  "currentHashrate": 892616696468208100000,
+  "difficulty": [],
+  "hashrates": [
+   {
+    "avgHashrate": 788956237051363900000,
+    "timestamp": 1797638400
+   },
+   {
+    "avgHashrate": 893294855432794100000,
+    "timestamp": 1797724800
+   },
+   {
+    "avgHashrate": 907187318015676100000,
+    "timestamp": 1797811200
+   }
+  ]
+ },
+ "https://mempool.space/api/v1/mining/reward-stats/144": {
+  "endBlock": 981072,
+  "startBlock": 980929,
+  "totalFee": "223864654",
+  "totalReward": "45223864654",
+  "totalTx": "753833"
+ },
+ "https://mempool.space/api/v1/prices": {
+  "AUD": 69494,
+  "CAD": 64888,
+  "CHF": 39048,
+  "EUR": 42057,
+  "GBP": 35328,
+  "JPY": 7287941,
+  "USD": 45059,
+  "time": 1797863105
+ }
+}

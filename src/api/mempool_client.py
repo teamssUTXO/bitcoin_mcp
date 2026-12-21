@@ -103,6 +103,34 @@ class MempoolClient(APIClient):
         """
         return await self.get("/mempool")
 
+    async def get_difficulty_adjustment(self) -> Optional[dict]:
+        """
+        Returns the progress of the current difficulty epoch and the estimated next adjustment
+        Docs : https://mempool.space/docs/api/rest#get-difficulty-adjustment
+        """
+        return await self.get("/v1/difficulty-adjustment")
+
+    async def get_network_hashrate(self) -> Optional[dict]:
+        """
+        Returns the current network hashrate and difficulty (with the last 3 days of history)
+        Docs : https://mempool.space/docs/api/rest#get-hashrate
+        """
+        return await self.get("/v1/mining/hashrate/3d")
+
+    async def get_reward_stats(self, block_count: int) -> Optional[dict]:
+        """
+        Returns total reward, fees and transaction count of the last `block_count` blocks
+        Docs : https://mempool.space/docs/api/rest#get-reward-stats
+        """
+        return await self.get(f"/v1/mining/reward-stats/{block_count}")
+
+    async def get_prices(self) -> Optional[dict]:
+        """
+        Returns the current Bitcoin price in major fiat currencies
+        Docs : https://mempool.space/docs/api/rest#get-price
+        """
+        return await self.get("/v1/prices")
+
 
 # Singleton instance for the client
 _mempool_instance = None

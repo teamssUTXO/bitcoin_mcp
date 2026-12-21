@@ -3,34 +3,49 @@ from dataclasses import dataclass
 
 
 @dataclass
-class DataNetworkStats:
-    data: dict
+class DataNetworkState:
+    """Network snapshot assembled from several mempool.space endpoints."""
+    tip_height: int
+    difficulty_adjustment: dict
+    hashrate: dict
+    reward_stats: dict
+    mempool: dict
+    prices: dict
 
     def __post_init__(self):
-        self.market_price_usd: int = self.data.get("market_price_usd", 0)
-        self.hash_rate: int = self.data.get("hash_rate", 0)
-        self.total_fees_btc: int = self.data.get("total_fees_btc", 0)
-        self.n_btc_mined: int = self.data.get("n_btc_mined", 0)
-        self.n_tx: int = self.data.get("n_tx", 0)
-        self.n_blocks_mined: int = self.data.get("n_blocks_mined", 0)
-        self.minutes_between_blocks: int = self.data.get("minutes_between_blocks", 0)
-        self.totalbc: int = self.data.get("totalbc", 0)
-        self.n_blocks_total: int = self.data.get("n_blocks_total", 0)
-        self.estimated_transaction_volume_usd: int = self.data.get("estimated_transaction_volume_usd", 0)
-        self.blocks_size: int = self.data.get("blocks_size", 0)
-        self.miners_revenues_usd: int = self.data.get("miners_revenues_usd", 0)
-        self.nextretarget: int = self.data.get("nextretarget", 0)
-        self.difficulty: int = self.data.get("difficulty", 0)
-        self.estimated_btc_sent: int = self.data.get("estimated_btc_sent", 0)
-        self.miners_revenue_btc: int = self.data.get("miners_revenue_btc", 0)
-        self.total_btc_sent: int = self.data.get("total_btc_sent", 0)
-        self.trade_volume_btc: int = self.data.get("trade_volume_btc", 0)
-        self.trade_volume_usd: int = self.data.get("trade_volume_usd", 0)
+        self.hashrate_hs: float = self.hashrate.get("currentHashrate", 0)
+        self.difficulty: float = self.hashrate.get("currentDifficulty", 0)
+
+        self.avg_block_minutes: float = self.difficulty_adjustment.get("timeAvg", 0) / 60_000  # ms
+        self.epoch_progress_pct: float = self.difficulty_adjustment.get("progressPercent", 0)
+        self.difficulty_change_pct: float = self.difficulty_adjustment.get("difficultyChange", 0)
+        self.retarget_height: int = self.difficulty_adjustment.get("nextRetargetHeight", 0)
+        self.retarget_remaining_blocks: int = self.difficulty_adjustment.get("remainingBlocks", 0)
+        self.retarget_date_ms: int = self.difficulty_adjustment.get("estimatedRetargetDate", 0)
+
+        # reward-stats sends its numbers as strings; totalReward includes the fees.
+        start, end = self.reward_stats.get("startBlock"), self.reward_stats.get("endBlock")
+        self.window_blocks: int = int(end) - int(start) + 1 if start is not None and end is not None else 0
+        self.window_tx_count: int = int(self.reward_stats.get("totalTx", 0))
+        self.window_fees_sats: int = int(self.reward_stats.get("totalFee", 0))
+        self.window_reward_sats: int = int(self.reward_stats.get("totalReward", 0))
+
+        self.mempool_tx_count: int = self.mempool.get("count", 0)
+        self.mempool_vsize: int = self.mempool.get("vsize", 0)
+        self.mempool_fees_sats: int = self.mempool.get("total_fee", 0)
+
+        self.price_usd: float = self.prices.get("USD", 0)
 
     @classmethod
-    def from_data(cls, data: dict) -> DataNetworkStats:
+    def from_data(cls, tip_height: int, difficulty_adjustment: dict, hashrate: dict,
+                  reward_stats: dict, mempool: dict, prices: dict) -> DataNetworkState:
         return cls(
-            data=data
+            tip_height=tip_height,
+            difficulty_adjustment=difficulty_adjustment,
+            hashrate=hashrate,
+            reward_stats=reward_stats,
+            mempool=mempool,
+            prices=prices,
         )
 
 

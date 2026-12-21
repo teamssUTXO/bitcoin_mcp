@@ -87,7 +87,7 @@ class TestImports(unittest.TestCase):
     def test_import_data_classes(self):
         """Test data classes imports"""
         try:
-            from src.data.network_dataclasses import DataNetworkStats, DataNetworkFees
+            from src.data.network_dataclasses import DataNetworkState, DataNetworkFees
             from src.data.transactions_dataclasses import DataTransactionInfo
             from src.data.blocks_dataclasses import DataLatestBlock, DataLatestBlocks
             from src.data.addresses_dataclasses import (
@@ -100,7 +100,7 @@ class TestImports(unittest.TestCase):
             )
             from src.data.mining_dataclasses import DataRankingMiningPools
 
-            self.assertIsNotNone(DataNetworkStats)
+            self.assertIsNotNone(DataNetworkState)
         except ImportError as e:
             self.fail(f"Failed to import data classes: {e}")
 
@@ -504,21 +504,24 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
 class TestDataClasses(unittest.TestCase):
     """Test data classes parsing and validation"""
 
-    def test_data_network_stats_from_data(self):
-        """Test DataNetworkStats.from_data() with valid data"""
-        from src.data.network_dataclasses import DataNetworkStats
+    def test_data_network_state_from_data(self):
+        """Test DataNetworkState.from_data() with valid data"""
+        from src.data.network_dataclasses import DataNetworkState
 
-        test_data = {
-            "difficulty": 50000000000000,
-            "hash_rate": 400000000000000000000,
-            "n_tx": 500000000,
-        }
+        state = DataNetworkState.from_data(
+            981072,
+            {"timeAvg": 620044, "difficultyChange": -3.2},
+            {"currentHashrate": 892616696468208100000, "currentDifficulty": 134676186573113.9},
+            {"startBlock": 980929, "endBlock": 981072, "totalTx": "753833", "totalFee": "223864654"},
+            {"count": 81474, "vsize": 36137682},
+            {"USD": 45036},
+        )
 
-        stats = DataNetworkStats.from_data(test_data)
-
-        self.assertEqual(stats.difficulty, 50000000000000)
-        self.assertEqual(stats.hash_rate, 400000000000000000000)
-        self.assertEqual(stats.n_tx, 500000000)
+        self.assertEqual(state.difficulty, 134676186573113.9)
+        self.assertAlmostEqual(state.avg_block_minutes, 10.334, places=3)
+        self.assertEqual(state.window_blocks, 144)
+        self.assertEqual(state.window_tx_count, 753833)
+        self.assertEqual(state.window_fees_sats, 223864654)
 
     def test_data_network_fees_from_data(self):
         """Test DataNetworkFees.from_data() with valid data"""
@@ -560,15 +563,14 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_class_handles_missing_keys(self):
         """Test that data classes handle missing keys gracefully"""
-        from src.data.network_dataclasses import DataNetworkStats
+        from src.data.network_dataclasses import DataNetworkState
 
-        # Test with empty dict - should use default values
-        test_data = {}
-
-        stats = DataNetworkStats.from_data(test_data)
+        # Empty responses - should use default values
+        state = DataNetworkState.from_data(0, {}, {}, {}, {}, {})
         # Should not crash and use defaults
-        self.assertEqual(stats.difficulty, 0)
-        self.assertEqual(stats.hash_rate, 0)
+        self.assertEqual(state.difficulty, 0)
+        self.assertEqual(state.hashrate_hs, 0)
+        self.assertEqual(state.window_blocks, 0)
 
 
 # ============================================================================
@@ -634,11 +636,11 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
 
     def test_data_class_invalid_data_type(self):
         """Test data class with invalid data type"""
-        from src.data.network_dataclasses import DataNetworkStats
+        from src.data.network_dataclasses import DataNetworkFees
 
         # Pass empty dict to check default behavior
         try:
-            stats = DataNetworkStats.from_data({})
+            stats = DataNetworkFees.from_data({})
             # Should handle gracefully with defaults
             self.assertIsNotNone(stats)
         except (TypeError, AttributeError) as e:

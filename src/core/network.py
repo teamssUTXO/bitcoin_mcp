@@ -1,8 +1,27 @@
+import asyncio
+import math
+from datetime import datetime, timezone
 from typing import Optional
 
 from src.api.mempool_client import get_mempool_client
-from src.api.blockchain_client import get_blockchain_client
-from src.data.network_dataclasses import DataNetworkFees, DataNetworkStats
+from src.config import Config
+from src.data.network_dataclasses import DataNetworkFees, DataNetworkState
+
+HALVING_INTERVAL: int = 210_000
+MAX_SUPPLY_BTC: int = 21_000_000
+BLOCKS_PER_DAY: int = 144
+MAX_BLOCK_VSIZE: int = 1_000_000  # vbytes
+
+
+def issued_supply_sats(tip_height: int) -> int:
+    """Total block subsidy issued from the genesis block up to `tip_height` included."""
+    supply, subsidy, blocks_left = 0, 50 * Config.SATOSHI, tip_height + 1
+    while blocks_left > 0 and subsidy > 0:
+        blocks: int = min(HALVING_INTERVAL, blocks_left)
+        supply += blocks * subsidy
+        blocks_left -= blocks
+        subsidy //= 2
+    return supply
 
 
 class NetworkAnalyzer:
@@ -13,45 +32,64 @@ class NetworkAnalyzer:
         Initialize Bitcoin Network Analyzer.
         """
         self.mempool = get_mempool_client()
-        self.blockchain = get_blockchain_client()
+
+    async def _get_network_state(self) -> DataNetworkState:
+        """Fetch every mempool.space endpoint the network tools need, concurrently."""
+        tip, adjustment, hashrate, rewards, mempool, prices = await asyncio.gather(
+            self.mempool.get_block_tip_height(),
+            self.mempool.get_difficulty_adjustment(),
+            self.mempool.get_network_hashrate(),
+            self.mempool.get_reward_stats(BLOCKS_PER_DAY),
+            self.mempool.get_mempool_info(),
+            self.mempool.get_prices(),
+        )
+        return DataNetworkState.from_data(int(tip), adjustment, hashrate, rewards, mempool, prices)
 
     async def get_network_stats(self) -> Optional[str]:
         """
-        Retrieves current recommended Bitcoin transaction fees.
+        Retrieves an overview of the Bitcoin network (source: mempool.space).
 
         Returns:
             A Markdown formatted string including:
-            - Fee rates (sat/vB) for different priority levels (Fast, Half-hour, Standard, Economy).
-            - Estimated total cost in BTC for a standard transaction (250 vBytes).
-            Returns None if data is missing. Raises APIError if an API call fails.
+            - Block height, market price, hashrate and difficulty.
+            - Difficulty epoch progress and the estimated next adjustment.
+            - Activity of the last 144 blocks (~24h): transactions, fees, new supply, miner revenue.
+            - Mempool backlog (pending transactions, size, fees).
+            - Issued supply, computed from the block height.
+            Raises APIError if an API call fails.
         """
-        data: dict = await self.blockchain.get_network_stats()
-        if not data:
-            return None
+        state: DataNetworkState = await self._get_network_state()
 
-        infos: DataNetworkStats = DataNetworkStats.from_data(data)
+        retarget_date: str = datetime.fromtimestamp(state.retarget_date_ms / 1000, timezone.utc).strftime(
+            '%Y-%m-%d %H:%M UTC') if state.retarget_date_ms else "N/A"
+        subsidy_sats: int = state.window_reward_sats - state.window_fees_sats
+        revenue_btc: float = state.window_reward_sats / Config.SATOSHI
+        backlog_blocks: int = math.ceil(state.mempool_vsize / MAX_BLOCK_VSIZE)
+        supply_btc: float = issued_supply_sats(state.tip_height) / Config.SATOSHI
 
         result: str = (
-            f"## Bitcoin Network Statistics\n"
-            f"Market Price: ${infos.market_price_usd:,.2f}\n"
-            f"Hashrate: {infos.hash_rate / 1_000_000_000_000:.2f} TH/s\n"
-            f"Difficulty: {infos.difficulty:.0f}\n"
-            f"Next Adjustment: Block {infos.nextretarget}\n\n"
-            f"## Block Metrics\n"
-            f"Blocks Mined (24h): {infos.n_blocks_mined}\n"
-            f"Total Blocks: {infos.n_blocks_total}\n"
-            f"Avg Block Time: {infos.minutes_between_blocks:.2f} min\n"
-            f"Avg Block Size: {infos.blocks_size} bytes\n\n"
-            f"## Transaction Activity\n"
-            f"Transactions (24h): {infos.n_tx}\n"
-            f"Estimated BTC Sent: {infos.estimated_btc_sent:.2f} BTC\n"
-            f"Transaction Volume: ${infos.estimated_transaction_volume_usd:.0f}\n\n"
-            f"## Mining Economics\n"
-            f"BTC Mined (24h): {infos.n_btc_mined / 100_000_000:.2f} BTC\n"
-            f"Total Fees: {infos.total_fees_btc / 100_000_000:.8f} BTC\n"
-            f"Miner Revenue: {infos.miners_revenue_btc:.2f} BTC | ${infos.miners_revenues_usd:.0f}\n\n"
-            f"## Supply Information\n"
-            f"Circulating Supply: {infos.totalbc:.2f} BTC"
+            f"## Bitcoin Network Overview\n"
+            f"Block Height: {state.tip_height:,}\n"
+            f"Market Price: ${state.price_usd:,.0f}\n"
+            f"Hashrate: {state.hashrate_hs / 1e18:.2f} EH/s\n"
+            f"Difficulty: {state.difficulty / 1e12:.2f} T\n\n"
+            f"## Difficulty Adjustment\n"
+            f"Next Adjustment: block {state.retarget_height:,} "
+            f"(in {state.retarget_remaining_blocks} blocks, ~{retarget_date})\n"
+            f"Epoch Progress: {state.epoch_progress_pct:.2f}%\n"
+            f"Average Block Time (this epoch): {state.avg_block_minutes:.2f} min (target: 10 min)\n"
+            f"Estimated Difficulty Change: {state.difficulty_change_pct:+.2f}%\n\n"
+            f"## Last {state.window_blocks} Blocks (~24h)\n"
+            f"Transactions: {state.window_tx_count:,}\n"
+            f"Fees: {state.window_fees_sats / Config.SATOSHI:.8f} BTC\n"
+            f"New Supply (block subsidy): {subsidy_sats / Config.SATOSHI:.8f} BTC\n"
+            f"Miner Revenue: {revenue_btc:.2f} BTC | ${revenue_btc * state.price_usd:,.0f}\n\n"
+            f"## Mempool\n"
+            f"Pending Transactions: {state.mempool_tx_count:,}\n"
+            f"Size: {state.mempool_vsize / 1e6:.2f} vMB (~{backlog_blocks} blocks)\n"
+            f"Pending Fees: {state.mempool_fees_sats / Config.SATOSHI:.8f} BTC\n\n"
+            f"## Supply\n"
+            f"Issued Supply: {supply_btc:,.8f} BTC ({supply_btc / MAX_SUPPLY_BTC * 100:.2f}% of 21M)"
         )
         return result
 
@@ -93,36 +131,39 @@ class NetworkAnalyzer:
 
     async def get_network_health(self) -> Optional[str]:
         """
-        Evaluates the overall health and stability of the Bitcoin network.
+        Evaluates the overall health and stability of the Bitcoin network (source: mempool.space).
 
         Returns:
             A formatted string including:
             - A health score (0-100) and status (Excellent, Good, Fair, Poor).
-            - A list of detected issues (e.g., block time anomalies, low hashrate).
-            - A confirmation message if no issues are detected.
-            Returns None if data is missing. Raises APIError if an API call fails.
+            - The indicators behind the score: average block time, estimated difficulty change,
+              mempool backlog and transactions of the last 144 blocks.
+            - A list of detected issues, or a confirmation that none were detected.
+            Raises APIError if an API call fails.
         """
-        data: dict = await self.blockchain.get_network_stats()
-        if not data:
-            return None
-
-        infos: DataNetworkStats = DataNetworkStats.from_data(data)
+        state: DataNetworkState = await self._get_network_state()
 
         health_score: int = 100
         issues: list[str] = []
 
-        if infos.minutes_between_blocks > 15:
+        if state.avg_block_minutes > 15:
             health_score -= 20
-            issues.append(f"Slow blocks ({infos.minutes_between_blocks:.1f} min)")
-        elif infos.minutes_between_blocks < 5:
+            issues.append(f"Slow blocks ({state.avg_block_minutes:.1f} min)")
+        elif state.avg_block_minutes < 5:
             health_score -= 10
-            issues.append(f"Fast blocks ({infos.minutes_between_blocks:.1f} min)")
+            issues.append(f"Fast blocks ({state.avg_block_minutes:.1f} min)")
 
-        if infos.hash_rate < 100_000_000_000:  # < 100 TH/s
+        # Difficulty tracks hashrate: a large expected drop means miners are leaving.
+        if state.difficulty_change_pct < -10:
             health_score -= 30
-            issues.append("Low hashrate")
+            issues.append(f"Hashrate dropping (estimated difficulty change {state.difficulty_change_pct:+.1f}%)")
 
-        if infos.n_tx < 100_000:
+        backlog_blocks: int = math.ceil(state.mempool_vsize / MAX_BLOCK_VSIZE)
+        if backlog_blocks > BLOCKS_PER_DAY:
+            health_score -= 15
+            issues.append(f"Congested mempool (~{backlog_blocks} blocks of backlog)")
+
+        if state.window_tx_count < 100_000:
             health_score -= 15
             issues.append("Low transaction volume")
 
@@ -130,12 +171,14 @@ class NetworkAnalyzer:
             "Good" if health_score >= 70 else \
                 "Fair" if health_score >= 50 else "Poor"
 
-        result: str = f"Network Status: {status} ({health_score}/100)\n"
-        if issues:
-            result += "Issues: " + ", ".join(issues)
-        else:
-            result += "No issues detected"
-
+        result: str = (
+            f"Network Status: {status} ({health_score}/100)\n"
+            f"Average Block Time (this epoch): {state.avg_block_minutes:.2f} min\n"
+            f"Estimated Difficulty Change: {state.difficulty_change_pct:+.2f}%\n"
+            f"Mempool Backlog: ~{backlog_blocks} blocks\n"
+            f"Transactions (last {state.window_blocks} blocks): {state.window_tx_count:,}\n"
+        )
+        result += ("Issues: " + ", ".join(issues)) if issues else "No issues detected"
         return result
 
 
