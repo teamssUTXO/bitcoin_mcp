@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.addresses import get_addresses_analyser_client
 
 
@@ -81,7 +81,7 @@ async def get_address_overview(address: str, ctx: Context) -> Optional[str]:
         return None
 
 
-def register_addresses_tools(mcp: FastMCP):
+def register_addresses_tools(mcp: MCPServer):
     """Registers all Bitcoin address tools"""
     logger.info("Registering Addresses Tools...")
 

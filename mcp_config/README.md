@@ -14,27 +14,14 @@ This directory contains configuration files and examples for integrating the Bit
 
 ### Prerequisites
 
-- [Claude Desktop](https://claude.ia/download) installed on your system
+- [Claude Desktop](https://claude.ai/download) installed on your system
 - Bitcoin MCP Server downloaded and dependencies installed 
-
-### How to configure with uv ?
-
-Navigate to Bitcoin MCP Server directory and run:
-
-```bash
-cd /path/to/bitcoin_mcp
-uv run mcp install src/main.py
-```
-
-Verify the installation by follow these steps : [Verify the installation](#verify-the-installation)
-
-### How to configure with pip (using Python directly)?
-
-You can’t configure it automatically with pip. Follow the section below for manual configuration.
 
 ### Manual Configuration
 
-If the automatic installation doesn't work, you can manually configure Claude Desktop.
+Add the server to the Claude Desktop configuration file by hand.
+
+> `uv run mcp install src/main.py` is not supported: the command it writes starts the server outside the project environment, so its dependencies are missing.
 
 #### Configuration File Location
 
@@ -67,20 +54,19 @@ You can also access the configuration file directly from Claude Desktop:
 
 #### Configuration Templates
 
-Using UV :
+Using uv (recommended):
 ```json
 {
   "mcpServers": {
     "bitcoin_mcp_server": {
-      "command": "absolute/path/to/uv.exe",
+      "command": "absolute/path/to/uv",
       "args": [
+        "--directory",
+        "absolute/path/to/bitcoin_mcp",
         "run",
         "--frozen",
-        "--with",
-        "mcp[cli]",
-        "mcp",
-        "run",
-        "absolute/path/to/bitcoin_mcp/src/main.py"
+        "python",
+        "src/main.py"
       ]
     }
   }
@@ -103,7 +89,7 @@ Using pip (python directly):
 
 ⚠️ **Important**: Replace all paths with absolute paths to your actual installations. Use forward slashes `/` or escaped backslashes `\\` on Windows.
 
-These files are also available in [claude_desktop_config.json.example](claude_desktop_config.json.example)
+The uv template is also available in [claude_desktop_config.json.example](claude_desktop_config.json.example)
 
 ### Verify the installation
 

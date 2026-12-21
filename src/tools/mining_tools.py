@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.mining import get_mining_analyser_client
 
 
@@ -180,7 +180,7 @@ async def get_bitcoin_network_mining_pools_statistics(ctx: Context) -> Optional[
         await ctx.error(f"Unexpected error in tool get_info_about_address : {e}")
         return None
 
-def register_mining_tools(mcp: FastMCP):
+def register_mining_tools(mcp: MCPServer):
     """Registers all Bitcoin mining tools"""
     logger.info("Registering Mining Tools...")
 

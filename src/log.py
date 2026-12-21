@@ -60,7 +60,6 @@ class LoggerMCP:
             console_handler.setFormatter(console_formatter)
             self.root_logger.addHandler(console_handler)
 
-        logging.getLogger("fastmcp").handlers.clear()
 
 
 # Singleton instance for the logger

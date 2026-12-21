@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.network import get_network_analyser_client
 
 
@@ -117,7 +117,7 @@ async def get_bitcoin_network_health(ctx: Context) -> Optional[str]:
         await ctx.error(f"Unexpected error in tool get_bitcoin_network_health : {e}")
         return None
 
-def register_network_tools(mcp: FastMCP):
+def register_network_tools(mcp: MCPServer):
     """Registers all Bitcoin network tools"""
     logger.info("Registering Network Tools...")
 

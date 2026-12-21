@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.blocks import get_blocks_analyser_client
 
 logger = logging.getLogger(__name__)
@@ -107,7 +107,7 @@ async def get_10_latest_blocks_informations(ctx: Context) -> Optional[str]:
         return None
 
 
-def register_blocks_tools(mcp: FastMCP):
+def register_blocks_tools(mcp: MCPServer):
     """Registers all Bitcoin network tools"""
     logger.info("Registering Blocks Tools...")
 

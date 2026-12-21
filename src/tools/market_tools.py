@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.market import get_market_analyser_client
 
 
@@ -68,7 +68,7 @@ async def get_bitcoin_price_usd(ctx: Context) -> Optional[str]:
 
     except Exception as e:
         logger.error(f"Unexpected error in tool get_btc_price_usd : {e}")
-        await ctx.error(f"Unexpected error in tool get_btc_price_usd : {e}", exc_info=True)
+        await ctx.error(f"Unexpected error in tool get_btc_price_usd : {e}")
         return None
 
 
@@ -156,7 +156,7 @@ async def get_bitcoin_market_sentiment(ctx: Context) -> Optional[str]:
 
     except Exception as e:
         logger.error(f"Unexpected error in tool get_bitcoin_market_sentiment : {e}")
-        await ctx.error(f"Unexpected error in tool get_bitcoin_market_sentiment : {e}", exc_info=True)
+        await ctx.error(f"Unexpected error in tool get_bitcoin_market_sentiment : {e}")
         return None
 
 
@@ -259,7 +259,7 @@ async def get_trending_nfts(ctx: Context) -> Optional[str]:
         await ctx.error(f"Unexpected error in tool get_trending_nfts : {e}")
         return None
 
-def register_market_tools(mcp: FastMCP):
+def register_market_tools(mcp: MCPServer):
     """Registers all Bitcoin market tools"""
     logger.info("Registering Market Tools...")
 

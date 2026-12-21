@@ -6,11 +6,13 @@ sys.path.append(ROOT)
 
 import logging
 import argparse
+from contextlib import asynccontextmanager
+
 import uvicorn
 from starlette.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from src.tools.network_tools import register_network_tools
 from src.tools.transactions_tools import register_transactions_tools
@@ -27,8 +29,16 @@ get_logger = get_logger()
 logger = logging.getLogger(__name__)
 logger.info("Server starting...")
 
-mcp = FastMCP("bitcoin_mcp_server")
-logger.info("FastMCP instance initialized")
+@asynccontextmanager
+async def lifespan(server: MCPServer):
+    """Close the shared HTTP clients when the server stops (stdio or HTTP)."""
+    try:
+        yield
+    finally:
+        await close_all_api_clients()
+
+mcp = MCPServer("bitcoin_mcp_server", lifespan=lifespan)
+logger.info("MCPServer instance initialized")
 
 logger.info("Initializing Tools...")
 register_network_tools(mcp)
@@ -50,8 +60,7 @@ if __name__ == "__main__":
 
     if args.port:
         logger.info(f"Server ready, starting HTTP MCP Server on port {args.port}...")
-        app = mcp.sse_app()
-        app.add_event_handler("shutdown", close_all_api_clients)
+        app = mcp.streamable_http_app(host="0.0.0.0")
 
         app.add_middleware(
             CORSMiddleware,
@@ -59,17 +68,10 @@ if __name__ == "__main__":
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
+            expose_headers=["Mcp-Session-Id"],
         )
 
         uvicorn.run(app, host="0.0.0.0", port=args.port)
     else:
         logger.info("Server ready, starting STDIO MCP Server")
-
-        import anyio
-
-        async def run():
-            try:
-                await mcp.run_stdio_async()
-            finally:
-                await close_all_api_clients()
-        anyio.run(run)
+        mcp.run()

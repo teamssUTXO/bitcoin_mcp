@@ -1,6 +1,6 @@
 import logging
 from typing import Optional
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import MCPServer, Context
 from src.core.transactions import get_transactions_analyser_client
 
 
@@ -144,7 +144,7 @@ async def get_transactions_of_address(address: str, ctx: Context) -> Optional[st
         return None
 
 
-def register_transactions_tools(mcp: FastMCP):
+def register_transactions_tools(mcp: MCPServer):
     """Registers all Bitcoin transactions tools"""
     logger.info("Registering Transactions Tools...")
 

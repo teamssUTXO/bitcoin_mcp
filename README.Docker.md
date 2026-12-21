@@ -5,7 +5,7 @@
 When you're ready, start your application by running:
 `docker compose up --build`.
 
-Your application will be available at http://localhost:3000.
+Your application will be available at http://localhost:3000 (MCP endpoint: http://localhost:3000/mcp).
 
 ### Deploying your application to the cloud
 

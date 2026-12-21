@@ -127,16 +127,12 @@ cd bitcoin_mcp
 
 3. **Install dependencies**:
 ```bash
-uv venv
-uv pip install -e .
+uv sync
 ```
 
-4. **Install to Claude Desktop**:
-```bash
-uv run mcp install src/main.py
-```
+4. **Add the server to Claude Desktop**:
 
-Check [How to configure MCP Server](mcp_config/README.md)
+Follow [How to configure MCP Server](mcp_config/README.md)
 
 ### Option 2: Using Python/Pip
 
@@ -172,6 +168,8 @@ To check that the server is working correctly, use the endpoint `/health`.
 ### Port Configuration
 
 Customize the port with `--port 8000` or `-p 8000`. Default: 3000.
+
+In HTTP mode the MCP endpoint is `/mcp` (Streamable HTTP transport).
 
 ---
 
@@ -230,15 +228,24 @@ For detailed tool documentation, see the inline help in each tool module or use 
 
 ### Quick Setup for Claude Desktop
 
-After installation, configure Claude Desktop to use the Bitcoin MCP Server:
-```bash
-uv run mcp install src/main.py
+After installation, add this entry to your Claude Desktop configuration file:
+```json
+{
+  "mcpServers": {
+    "bitcoin_mcp_server": {
+      "command": "absolute/path/to/uv",
+      "args": [
+        "--directory",
+        "absolute/path/to/bitcoin_mcp",
+        "run",
+        "--frozen",
+        "python",
+        "src/main.py"
+      ]
+    }
+  }
+}
 ```
-
-This command automatically:
-- Detects your Claude Desktop installation
-- Creates the necessary configuration
-- Registers all Bitcoin tools
 
 **Then restart Claude Desktop** to activate the server.
 
