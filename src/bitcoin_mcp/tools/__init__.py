@@ -10,8 +10,8 @@ import logging
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from src.api.client import APIError
-from src.tools import (
+from bitcoin_mcp.api.client import APIError
+from bitcoin_mcp.tools import (
     addresses_tools,
     blocks_tools,
     market_tools,

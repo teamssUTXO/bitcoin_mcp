@@ -4,7 +4,7 @@ import httpx
 from typing import Dict, Any
 import time
 
-from src.config import Config
+from bitcoin_mcp.config import Config
 
 class APIError(Exception):
     """An upstream API call failed. The message is safe to show to the model."""

@@ -12,16 +12,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from src.api.client import APIClient  # noqa: E402
-from src.api.mempool_client import get_mempool_client  # noqa: E402
-from src.api import close_all_api_clients  # noqa: E402
-from src.core.blocks import BlockAnalyzer  # noqa: E402
-from src.core.market import MarketAnalyzer  # noqa: E402
-from src.core.mining import MiningPoolAnalyzer  # noqa: E402
-from src.core.network import NetworkAnalyzer  # noqa: E402
-from src.core.transactions import TransactionAnalyzer  # noqa: E402
+from bitcoin_mcp.api.client import APIClient  # noqa: E402
+from bitcoin_mcp.api.mempool_client import get_mempool_client  # noqa: E402
+from bitcoin_mcp.api import close_all_api_clients  # noqa: E402
+from bitcoin_mcp.core.blocks import BlockAnalyzer  # noqa: E402
+from bitcoin_mcp.core.market import MarketAnalyzer  # noqa: E402
+from bitcoin_mcp.core.mining import MiningPoolAnalyzer  # noqa: E402
+from bitcoin_mcp.core.network import NetworkAnalyzer  # noqa: E402
+from bitcoin_mcp.core.transactions import TransactionAnalyzer  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures"
 WANTED = set(sys.argv[1:])  # scenario names to record; empty means all

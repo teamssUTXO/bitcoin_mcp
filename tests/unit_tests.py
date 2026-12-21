@@ -35,8 +35,6 @@ import shutil
 from pathlib import Path
 from unittest.mock import Mock, AsyncMock, patch
 
-# Add src to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 # ============================================================================
@@ -48,7 +46,7 @@ class TestImports(unittest.TestCase):
     def test_import_config(self):
         """Test config module imports"""
         try:
-            from src.config import Config, config
+            from bitcoin_mcp.config import Config, config
 
             self.assertIsNotNone(Config)
             self.assertIsNotNone(config)
@@ -58,7 +56,7 @@ class TestImports(unittest.TestCase):
     def test_import_log(self):
         """Test log module imports"""
         try:
-            from src.log import LoggerMCP, get_logger
+            from bitcoin_mcp.log import LoggerMCP, get_logger
 
             self.assertIsNotNone(LoggerMCP)
             self.assertIsNotNone(get_logger)
@@ -68,14 +66,14 @@ class TestImports(unittest.TestCase):
     def test_import_api_client(self):
         """Test API client imports"""
         try:
-            from src.api.client import APIClient, APIError
-            from src.api.mempool_client import MempoolClient, get_mempool_client
-            from src.api.blockchain_client import (
+            from bitcoin_mcp.api.client import APIClient, APIError
+            from bitcoin_mcp.api.mempool_client import MempoolClient, get_mempool_client
+            from bitcoin_mcp.api.blockchain_client import (
                 BlockchainClient,
                 get_blockchain_client,
             )
-            from src.api.coingecko_client import CoinGeckoClient, get_coingecko_client
-            from src.api.alternative_client import (
+            from bitcoin_mcp.api.coingecko_client import CoinGeckoClient, get_coingecko_client
+            from bitcoin_mcp.api.alternative_client import (
                 AlternativeClient,
                 get_alternative_client,
             )
@@ -87,18 +85,18 @@ class TestImports(unittest.TestCase):
     def test_import_data_classes(self):
         """Test data classes imports"""
         try:
-            from src.data.network_dataclasses import DataNetworkState, DataNetworkFees
-            from src.data.transactions_dataclasses import DataTransactionInfo
-            from src.data.blocks_dataclasses import DataLatestBlock, DataLatestBlocks
-            from src.data.addresses_dataclasses import (
+            from bitcoin_mcp.data.network_dataclasses import DataNetworkState, DataNetworkFees
+            from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo
+            from bitcoin_mcp.data.blocks_dataclasses import DataLatestBlock, DataLatestBlocks
+            from bitcoin_mcp.data.addresses_dataclasses import (
                 DataOverviewAddress,
                 DataInfosAddress,
             )
-            from src.data.market_dataclasses import (
+            from bitcoin_mcp.data.market_dataclasses import (
                 DataMarketOverview,
                 DataBitcoinPriceUSD,
             )
-            from src.data.mining_dataclasses import DataRankingMiningPools
+            from bitcoin_mcp.data.mining_dataclasses import DataRankingMiningPools
 
             self.assertIsNotNone(DataNetworkState)
         except ImportError as e:
@@ -107,18 +105,18 @@ class TestImports(unittest.TestCase):
     def test_import_core_analyzers(self):
         """Test core analyzer imports"""
         try:
-            from src.core.network import NetworkAnalyzer, get_network_analyser_client
-            from src.core.transactions import (
+            from bitcoin_mcp.core.network import NetworkAnalyzer, get_network_analyser_client
+            from bitcoin_mcp.core.transactions import (
                 TransactionAnalyzer,
                 get_transactions_analyser_client,
             )
-            from src.core.blocks import BlockAnalyzer, get_blocks_analyser_client
-            from src.core.addresses import (
+            from bitcoin_mcp.core.blocks import BlockAnalyzer, get_blocks_analyser_client
+            from bitcoin_mcp.core.addresses import (
                 AddressAnalyzer,
                 get_addresses_analyser_client,
             )
-            from src.core.market import MarketAnalyzer, get_market_analyser_client
-            from src.core.mining import MiningPoolAnalyzer, get_mining_analyser_client
+            from bitcoin_mcp.core.market import MarketAnalyzer, get_market_analyser_client
+            from bitcoin_mcp.core.mining import MiningPoolAnalyzer, get_mining_analyser_client
 
             self.assertIsNotNone(NetworkAnalyzer)
         except ImportError as e:
@@ -127,7 +125,7 @@ class TestImports(unittest.TestCase):
     def test_import_tools(self):
         """Test tools imports"""
         try:
-            from src.tools import ALL_TOOLS, register_tools
+            from bitcoin_mcp.tools import ALL_TOOLS, register_tools
 
             self.assertIsNotNone(register_tools)
             self.assertEqual(len(ALL_TOOLS), 23)
@@ -142,7 +140,7 @@ class TestImports(unittest.TestCase):
             # Temporarily suppress INFO logging during import to reduce test noise
             logging.disable(logging.INFO)
 
-            from src import main
+            from bitcoin_mcp import main
 
             # Re-enable logging
             logging.disable(logging.NOTSET)
@@ -160,7 +158,7 @@ class TestConfiguration(unittest.TestCase):
 
     def test_config_default_values(self):
         """Test that config has correct default values"""
-        from src.config import config, Config
+        from bitcoin_mcp.config import config, Config
 
         # Test API URLs
         self.assertEqual(config.MEMPOOL_API_URL, "https://mempool.space/api")
@@ -191,19 +189,19 @@ class TestConfiguration(unittest.TestCase):
 
     def test_config_is_dataclass(self):
         """Test that Config is a proper dataclass"""
-        from src.config import Config
+        from bitcoin_mcp.config import Config
 
         self.assertTrue(hasattr(Config, "__dataclass_fields__"))
 
     def test_config_singleton(self):
         """Test that config is a singleton instance"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         self.assertIsNotNone(config)
 
     def test_config_log_dir_path(self):
         """Test that log directory path is correctly formed"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         log_dir = Path(config.LOG_DIR)
         self.assertTrue(log_dir.name == "logs")
@@ -243,12 +241,12 @@ class TestLogger(unittest.TestCase):
                 # On Windows, files may still be locked - that's okay
                 pass
 
-    @patch("src.config.Config.LOG_DIR")
+    @patch("bitcoin_mcp.config.Config.LOG_DIR")
     def test_logger_initialization(self, mock_log_dir):
         """Test that LoggerMCP initializes correctly"""
         mock_log_dir.__get__ = Mock(return_value=self.temp_dir)
 
-        from src.log import LoggerMCP
+        from bitcoin_mcp.log import LoggerMCP
 
         logger_mcp = LoggerMCP()
 
@@ -256,25 +254,25 @@ class TestLogger(unittest.TestCase):
         self.assertEqual(logger_mcp.logger_name, "bitcoin_mcp_server")
         self.assertIsNotNone(logger_mcp.root_logger)
 
-    @patch("src.config.Config.LOG_DIR")
+    @patch("bitcoin_mcp.config.Config.LOG_DIR")
     def test_logger_creates_log_directory(self, mock_log_dir):
         """Test that logger creates log directory if it doesn't exist"""
         log_path = Path(self.temp_dir) / "test_logs"
         mock_log_dir.__get__ = Mock(return_value=str(log_path))
 
-        from src.log import LoggerMCP
+        from bitcoin_mcp.log import LoggerMCP
 
         logger_mcp = LoggerMCP()
 
         self.assertTrue(log_path.exists())
         self.assertTrue(log_path.is_dir())
 
-    @patch("src.config.Config.LOG_DIR")
+    @patch("bitcoin_mcp.config.Config.LOG_DIR")
     def test_logger_creates_log_file(self, mock_log_dir):
         """Test that logger creates log file"""
         mock_log_dir.__get__ = Mock(return_value=self.temp_dir)
 
-        from src.log import LoggerMCP
+        from bitcoin_mcp.log import LoggerMCP
 
         logger_mcp = LoggerMCP()
 
@@ -296,26 +294,26 @@ class TestLogger(unittest.TestCase):
         log_file = Path(self.temp_dir) / "server.log"
         self.assertTrue(log_file.exists())
 
-    @patch("src.config.Config.LOG_DIR")
-    @patch("src.config.Config.LOG_LEVEL", "DEBUG")
+    @patch("bitcoin_mcp.config.Config.LOG_DIR")
+    @patch("bitcoin_mcp.config.Config.LOG_LEVEL", "DEBUG")
     def test_logger_log_levels(self, mock_log_dir):
         """Test that logger respects log levels"""
         mock_log_dir.__get__ = Mock(return_value=self.temp_dir)
 
-        from src.log import LoggerMCP
+        from bitcoin_mcp.log import LoggerMCP
 
         logger_mcp = LoggerMCP()
 
         # Check that log level is set correctly
         self.assertEqual(logger_mcp.root_logger.level, logging.DEBUG)
 
-    @patch("src.config.Config.LOG_DIR")
-    @patch("src.config.Config.LOGGER_CONSOLE_OUTPUT", False)
+    @patch("bitcoin_mcp.config.Config.LOG_DIR")
+    @patch("bitcoin_mcp.config.Config.LOGGER_CONSOLE_OUTPUT", False)
     def test_logger_console_output_disabled(self, mock_log_dir):
         """Test that console output can be disabled"""
         mock_log_dir.__get__ = Mock(return_value=self.temp_dir)
 
-        from src.log import LoggerMCP
+        from bitcoin_mcp.log import LoggerMCP
 
         logger_mcp = LoggerMCP()
 
@@ -332,7 +330,7 @@ class TestLogger(unittest.TestCase):
 
     def test_get_logger_singleton(self):
         """Test that get_logger returns singleton instance"""
-        from src.log import get_logger
+        from bitcoin_mcp.log import get_logger
 
         logger1 = get_logger()
         logger2 = get_logger()
@@ -348,7 +346,7 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         """Setup test client"""
-        from src.api.client import APIClient
+        from bitcoin_mcp.api.client import APIClient
 
         self.client = APIClient("https://test.example.com")
 
@@ -358,7 +356,7 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
 
     def test_client_initialization(self):
         """Test that APIClient initializes with correct settings"""
-        from src.config import Config
+        from bitcoin_mcp.config import Config
 
         self.assertEqual(self.client.base_url, "https://test.example.com")
         self.assertEqual(self.client.ttl, Config.CACHE_TTL_TIME)
@@ -475,7 +473,7 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
         )
         mock_get.side_effect = http_error
 
-        from src.api.client import APIError
+        from bitcoin_mcp.api.client import APIError
 
         self.client.enable_retry = False
         with self.assertRaises(APIError):
@@ -506,7 +504,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_network_state_from_data(self):
         """Test DataNetworkState.from_data() with valid data"""
-        from src.data.network_dataclasses import DataNetworkState
+        from bitcoin_mcp.data.network_dataclasses import DataNetworkState
 
         state = DataNetworkState.from_data(
             981072,
@@ -525,7 +523,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_network_fees_from_data(self):
         """Test DataNetworkFees.from_data() with valid data"""
-        from src.data.network_dataclasses import DataNetworkFees
+        from bitcoin_mcp.data.network_dataclasses import DataNetworkFees
 
         test_data = {
             "fastestFee": 10,
@@ -545,7 +543,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_transaction_info_from_data(self):
         """Test DataTransactionInfo.from_data() with valid data"""
-        from src.data.transactions_dataclasses import DataTransactionInfo
+        from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo
 
         test_data = {
             "vin": [],
@@ -563,7 +561,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_class_handles_missing_keys(self):
         """Test that data classes handle missing keys gracefully"""
-        from src.data.network_dataclasses import DataNetworkState
+        from bitcoin_mcp.data.network_dataclasses import DataNetworkState
 
         # Empty responses - should use default values
         state = DataNetworkState.from_data(0, {}, {}, {}, {}, {})
@@ -581,7 +579,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
 
     def test_api_client_invalid_url(self):
         """Test APIClient with invalid URL"""
-        from src.api.client import APIClient
+        from bitcoin_mcp.api.client import APIClient
 
         # Should not crash on initialization
         client = APIClient("invalid-url")
@@ -591,7 +589,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
     async def test_api_client_network_timeout(self, mock_get):
         """Test APIClient handles network timeout"""
         import httpx
-        from src.api.client import APIClient, APIError
+        from bitcoin_mcp.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_get.side_effect = httpx.TimeoutException("Request timeout")
@@ -604,7 +602,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
     async def test_api_client_network_error(self, mock_get):
         """Test APIClient handles network errors"""
         import httpx
-        from src.api.client import APIClient, APIError
+        from bitcoin_mcp.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_get.side_effect = httpx.NetworkError("Network error")
@@ -617,7 +615,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
     async def test_api_client_http_404_error(self, mock_get):
         """Test APIClient handles 404 errors without retry"""
         import httpx
-        from src.api.client import APIClient, APIError
+        from bitcoin_mcp.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_response = Mock()
@@ -636,7 +634,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
 
     def test_data_class_invalid_data_type(self):
         """Test data class with invalid data type"""
-        from src.data.network_dataclasses import DataNetworkFees
+        from bitcoin_mcp.data.network_dataclasses import DataNetworkFees
 
         # Pass empty dict to check default behavior
         try:
@@ -649,9 +647,9 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
 
     def test_logger_invalid_log_level(self):
         """Test logger with invalid log level falls back to INFO"""
-        with patch("src.config.Config.LOG_LEVEL", "INVALID_LEVEL"):
-            with patch("src.config.Config.LOG_DIR", tempfile.mkdtemp()):
-                from src.log import LoggerMCP
+        with patch("bitcoin_mcp.config.Config.LOG_LEVEL", "INVALID_LEVEL"):
+            with patch("bitcoin_mcp.config.Config.LOG_DIR", tempfile.mkdtemp()):
+                from bitcoin_mcp.log import LoggerMCP
 
                 logger = LoggerMCP()
                 # Should fall back to INFO level
@@ -666,13 +664,13 @@ class TestHelperFunctions(unittest.TestCase):
 
     def test_satoshi_constant(self):
         """Test SATOSHI constant value"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         self.assertEqual(config.SATOSHI, 100_000_000)
 
     def test_btc_to_satoshi_conversion(self):
         """Test BTC to satoshi conversion"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         btc_amount = 1.0
         satoshi_amount = btc_amount * config.SATOSHI
@@ -681,7 +679,7 @@ class TestHelperFunctions(unittest.TestCase):
 
     def test_satoshi_to_btc_conversion(self):
         """Test satoshi to BTC conversion"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         satoshi_amount = 50_000_000
         btc_amount = satoshi_amount / config.SATOSHI
@@ -697,7 +695,7 @@ class TestSingletonPatterns(unittest.TestCase):
 
     def test_logger_singleton(self):
         """Test that get_logger returns same instance"""
-        from src.log import get_logger
+        from bitcoin_mcp.log import get_logger
 
         logger1 = get_logger()
         logger2 = get_logger()
@@ -706,7 +704,7 @@ class TestSingletonPatterns(unittest.TestCase):
 
     def test_config_singleton(self):
         """Test that config is a singleton"""
-        from src.config import config
+        from bitcoin_mcp.config import config
 
         # Config should be the same instance
         self.assertIsNotNone(config)
@@ -744,14 +742,14 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
     async def call(self, name, arguments):
         from mcp import Client
         from mcp.server.mcpserver import MCPServer
-        from src.tools import register_tools
+        from bitcoin_mcp.tools import register_tools
 
         server = MCPServer("test")
         register_tools(server)
         async with Client(server) as client:
             return await client.call_tool(name, arguments)
 
-    @patch("src.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
+    @patch("bitcoin_mcp.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
     async def test_success_returns_text(self, mock_method):
         mock_method.return_value = "Block Hash #840,000: abc"
 
@@ -761,9 +759,9 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.content[0].text, "Block Hash #840,000: abc")
         mock_method.assert_awaited_once_with(840000)
 
-    @patch("src.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
+    @patch("bitcoin_mcp.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
     async def test_api_error_reaches_client(self, mock_method):
-        from src.api.client import APIError
+        from bitcoin_mcp.api.client import APIError
 
         mock_method.side_effect = APIError("https://mempool.space/api/block-height/1 returned HTTP 404: Block not found")
 
@@ -772,7 +770,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.is_error)
         self.assertIn("HTTP 404: Block not found", result.content[0].text)
 
-    @patch("src.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
+    @patch("bitcoin_mcp.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
     async def test_no_data_is_an_error(self, mock_method):
         mock_method.return_value = None
 
@@ -781,7 +779,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.is_error)
         self.assertIn("No data available", result.content[0].text)
 
-    @patch("src.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
+    @patch("bitcoin_mcp.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
     async def test_unexpected_error_is_an_error(self, mock_method):
         mock_method.side_effect = KeyError("height")
 
@@ -792,7 +790,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
     async def test_schema_hides_context(self):
         from mcp import Client
         from mcp.server.mcpserver import MCPServer
-        from src.tools import register_tools
+        from bitcoin_mcp.tools import register_tools
 
         server = MCPServer("test")
         register_tools(server)

@@ -1,4 +1,4 @@
-from src.core.addresses import get_addresses_analyser_client
+from bitcoin_mcp.core.addresses import get_addresses_analyser_client
 
 
 async def get_info_about_address(address: str) -> str:

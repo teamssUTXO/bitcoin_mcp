@@ -3,7 +3,7 @@ from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 from typing import Optional
 
-from src.config import Config
+from bitcoin_mcp.config import Config
 
 
 # Docs : https://docs.python.org/3/library/logging.html
@@ -23,8 +23,6 @@ class LoggerMCP:
 
     def _setup_logger(self) -> None:
         """Setup the Logger"""
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-
         log_level = getattr(logging, self.level.upper(), logging.INFO)
 
         self.root_logger.setLevel(log_level)
@@ -38,18 +36,25 @@ class LoggerMCP:
             datefmt="%Y-%m-%d %H:%M:%S",
         )
 
-        file_handler = TimedRotatingFileHandler(
-            filename=self.log_dir / "server.log",
-            when="midnight",
-            interval=1,
-            backupCount=self.backup_count,
-            encoding="utf-8",
-            utc=True,
-        )
+        try:
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+            file_handler = TimedRotatingFileHandler(
+                filename=self.log_dir / "server.log",
+                when="midnight",
+                interval=1,
+                backupCount=self.backup_count,
+                encoding="utf-8",
+                utc=True,
+            )
+        except OSError as e:
+            # A read-only home or container must not stop the server: keep console logs only.
+            file_handler = None
+            log_dir_error = e
 
-        file_handler.setLevel(log_level)
-        file_handler.setFormatter(formatter)
-        self.root_logger.addHandler(file_handler)
+        if file_handler is not None:
+            file_handler.setLevel(log_level)
+            file_handler.setFormatter(formatter)
+            self.root_logger.addHandler(file_handler)
 
         if self.console_output:
             console_handler = logging.StreamHandler()
@@ -59,6 +64,9 @@ class LoggerMCP:
             )
             console_handler.setFormatter(console_formatter)
             self.root_logger.addHandler(console_handler)
+
+        if file_handler is None:
+            self.root_logger.warning(f"File logging disabled, cannot write to {self.log_dir}: {log_dir_error}")
 
 
 

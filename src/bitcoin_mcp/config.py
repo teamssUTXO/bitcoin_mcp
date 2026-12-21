@@ -8,7 +8,6 @@ class Config:
     MEMPOOL_API_URL: str = "https://mempool.space/api"
     COINGECKO_API_URL: str = "https://api.coingecko.com/api/v3"
     BLOCKCHAIN_INFO_API_URL: str = "https://blockchain.info"
-    HIRO_API_URL: str = "https://api.hiro.so"
     ALTERNATIVE_API_URL: str = "https://api.alternative.me"
 
     SATOSHI: int = 100_000_000
@@ -29,7 +28,8 @@ class Config:
 
     # Logging
     LOGGER_NAME: str = "bitcoin_mcp_server"
-    LOG_DIR: str = str(Path(__file__).parent.parent / "logs")
+    # Outside the package, so logs never land in site-packages. Override with BITCOIN_MCP_LOG_DIR.
+    LOG_DIR: str = os.environ.get("BITCOIN_MCP_LOG_DIR") or str(Path.home() / ".bitcoin_mcp" / "logs")
     LOG_LEVEL: str = "INFO"
     LOGGER_BACKUP_COUNT: int = 30
     LOGGER_CONSOLE_OUTPUT: bool = True

@@ -1,4 +1,4 @@
-from src.core.mining import get_mining_analyser_client
+from bitcoin_mcp.core.mining import get_mining_analyser_client
 
 
 async def get_top_10_mining_pools_rank() -> str:

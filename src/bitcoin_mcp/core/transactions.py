@@ -2,13 +2,13 @@ from typing import Optional
 import math
 from datetime import datetime, timezone
 
-from src.api.mempool_client import get_mempool_client
-from src.api.blockchain_client import get_blockchain_client
+from bitcoin_mcp.api.mempool_client import get_mempool_client
+from bitcoin_mcp.api.blockchain_client import get_blockchain_client
 
-from src.data.transactions_dataclasses import DataTransactionInfo, DataTxInOut, DataTxOutput, DataTxInput
-from src.data.transactions_dataclasses import DataTransactionsAddress
+from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo, DataTxInOut, DataTxOutput, DataTxInput
+from bitcoin_mcp.data.transactions_dataclasses import DataTransactionsAddress
 
-from src.config import Config
+from bitcoin_mcp.config import Config
 
 
 class TransactionAnalyzer:

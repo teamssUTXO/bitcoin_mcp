@@ -3,9 +3,9 @@ import math
 from datetime import datetime, timezone
 from typing import Optional
 
-from src.api.mempool_client import get_mempool_client
-from src.config import Config
-from src.data.network_dataclasses import DataNetworkFees, DataNetworkState
+from bitcoin_mcp.api.mempool_client import get_mempool_client
+from bitcoin_mcp.config import Config
+from bitcoin_mcp.data.network_dataclasses import DataNetworkFees, DataNetworkState
 
 HALVING_INTERVAL: int = 210_000
 MAX_SUPPLY_BTC: int = 21_000_000

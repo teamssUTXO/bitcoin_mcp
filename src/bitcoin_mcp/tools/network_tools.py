@@ -1,4 +1,4 @@
-from src.core.network import get_network_analyser_client
+from bitcoin_mcp.core.network import get_network_analyser_client
 
 
 async def get_bitcoin_network_overview() -> str:

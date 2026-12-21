@@ -31,25 +31,23 @@ RUN adduser \
     --uid "${UID}" \
     appuser
 
-# Download dependencies as a separate step to take advantage of Docker's caching.
-# Leverage a cache mount to /root/.cache/pip to speed up subsequent builds.
-# Leverage a bind mount to requirements.txt to avoid having to copy them into
-# into this layer.
+# Install the pinned dependencies first, as a separate layer, to take advantage of Docker's caching.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Install the server itself (provides the `bitcoin-mcp` command).
+COPY . .
+RUN pip install --no-cache-dir --no-deps .
+
+# Logs go to /app/logs, writable by the non-privileged user.
+ENV BITCOIN_MCP_LOG_DIR=/app/logs
 RUN mkdir -p /app/logs && chown appuser:appuser /app/logs
 
 # Switch to the non-privileged user to run the application.
 USER appuser
 
-# Copy the source code into the container.
-COPY . .
-
-# RUN mkdir -p /app/logs
-
 # Expose the port that the application listens on.
 EXPOSE 3000
 
-# Run the application.
-CMD python src/main.py -p 3000
+# Run the server over Streamable HTTP (endpoint: /mcp).
+CMD ["bitcoin-mcp", "--port", "3000"]

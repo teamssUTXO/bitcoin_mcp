@@ -1,4 +1,4 @@
-from src.core.transactions import get_transactions_analyser_client
+from bitcoin_mcp.core.transactions import get_transactions_analyser_client
 
 
 async def get_bitcoin_transaction_infos(txid: str) -> str:

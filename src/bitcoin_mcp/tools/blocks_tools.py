@@ -1,4 +1,4 @@
-from src.core.blocks import get_blocks_analyser_client
+from bitcoin_mcp.core.blocks import get_blocks_analyser_client
 
 
 async def get_summary_of_latest_block() -> str:

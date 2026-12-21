@@ -98,78 +98,62 @@ You can use these examples :
 
 ## 🚀 Installation
 
-### Prerequisites
+### Quick start (recommended)
 
-- **Python 3.12** installed on your system
-- **UV** package manager (obligatory)
-- An MCP-compatible AI client (e.g., Claude Desktop)
+1. **Install [uv](https://docs.astral.sh/uv/)** (and [Git](https://git-scm.com/downloads) if you don't have it):
 
-### Option 1: Using UV (Recommended)
+   - macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 
-1. **Install UV** (if not already installed) UV is a fast Python package installer and resolver.
+2. **Add the server to your AI client.** Every client runs the same command, nothing to clone:
 
-- Linux :
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+   ```bash
+   uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
+   ```
 
-- Windows :
-```bash
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-Restart your command-line window after installing this.
+   For example, in Claude Code:
 
-2. **Clone the repository**:
+   ```bash
+   claude mcp add --scope user bitcoin -- uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
+   ```
+
+   or in Claude Desktop, Cursor, Windsurf and Gemini CLI (`mcpServers` in their config file):
+
+   ```json
+   {
+     "mcpServers": {
+       "bitcoin": {
+         "command": "uvx",
+         "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+       }
+     }
+   }
+   ```
+
+👉 **Step-by-step instructions for each client** (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Codex CLI, ChatGPT and other remote clients) and troubleshooting: [mcp_config/README.md](mcp_config/README.md).
+
+### From source (developers)
+
 ```bash
 git clone https://github.com/teamssUTXO/bitcoin_mcp.git
 cd bitcoin_mcp
-```
-
-3. **Install dependencies**:
-```bash
 uv sync
+uv run bitcoin-mcp            # stdio, what MCP clients use
+uv run bitcoin-mcp --port 3000  # Streamable HTTP on http://localhost:3000/mcp
 ```
 
-4. **Add the server to Claude Desktop**:
+With pip instead of uv: `pip install -r requirements.txt && pip install --no-deps .`, then run `bitcoin-mcp`.
 
-Follow [How to configure MCP Server](mcp_config/README.md)
+### Docker
 
-### Option 2: Using Python/Pip
+See [README.Docker.md](README.Docker.md). The container serves Streamable HTTP on port 3000.
 
-1. **Clone the repository**:
-```bash
-git clone https://github.com/teamssutxo/bitcoin_mcp.git
-cd bitcoin_mcp
-```
+### HTTP mode
 
-2. **Create a virtual environment** (recommended):
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: .\venv\Scripts\activate
-```
+`bitcoin-mcp --port <port>` (or `-p`) serves Streamable HTTP instead of stdio:
 
-3. **Install dependencies**:
-```bash
-pip install -r requirements.txt
-```
-
-4. **Run the server with Claude Desktop**:
-
-Follow the Claude configuration guide: : [Config.README.md](mcp_config/README.md)
-
-### Option 3: Using Docker
-
-See [README.Docker.md](README.Docker.md) for detailed Docker deployment instructions.
-
-### Check server health
-
-To check that the server is working correctly, use the endpoint `/health`.
-
-### Port Configuration
-
-Customize the port with `--port 8000` or `-p 8000`. Default: 3000.
-
-In HTTP mode the MCP endpoint is `/mcp` (Streamable HTTP transport).
+- MCP endpoint: `/mcp`
+- Health check: `/health`
 
 ---
 
@@ -226,36 +210,13 @@ For detailed tool documentation, see the inline help in each tool module or use 
 
 ## ⚙️ Configuration
 
-### Quick Setup for Claude Desktop
+### Connect an AI client
 
-After installation, add this entry to your Claude Desktop configuration file:
-```json
-{
-  "mcpServers": {
-    "bitcoin_mcp_server": {
-      "command": "absolute/path/to/uv",
-      "args": [
-        "--directory",
-        "absolute/path/to/bitcoin_mcp",
-        "run",
-        "--frozen",
-        "python",
-        "src/main.py"
-      ]
-    }
-  }
-}
-```
-
-**Then restart Claude Desktop** to activate the server.
-
-### Manual Configuration for Claude Desktop
-
-For detailed manual configuration instructions for Claude Desktop and other platforms, see [how to configure MCP Server](mcp_config/README.md).
+See [mcp_config/README.md](mcp_config/README.md).
 
 ### Configure the Server
 
-You can customize the server behavior by editing the configuration file located at `src/config.py`.
+You can customize the server behavior by editing `src/bitcoin_mcp/config.py` (when running from source).
 
 #### Available Configuration Options
 
@@ -263,7 +224,6 @@ You can customize the server behavior by editing the configuration file located 
 - `MEMPOOL_API_URL`: Mempool.space API endpoint (default: `https://mempool.space/api`)
 - `COINGECKO_API_URL`: CoinGecko API endpoint (default: `https://api.coingecko.com/api/v3`)
 - `BLOCKCHAIN_INFO_API_URL`: Blockchain.info API endpoint (default: `https://blockchain.info`)
-- `HIRO_API_URL`: Hiro API endpoint (default: `https://api.hiro.so`)
 - `ALTERNATIVE_API_URL`: Alternative.me API endpoint (default: `https://api.alternative.me`)
 
 **Bitcoin Constants**
@@ -283,14 +243,14 @@ You can customize the server behavior by editing the configuration file located 
 
 **Logging Configuration**
 - `LOGGER_NAME`: Logger name (default: `"bitcoin_mcp_server"`)
-- `LOG_DIR`: Directory for log files (default: `"../logs"`)
+- `LOG_DIR`: Directory for log files (default: `~/.bitcoin_mcp/logs`, or the `BITCOIN_MCP_LOG_DIR` environment variable)
 - `LOG_LEVEL`: Logging level - `DEBUG`, `INFO`, `WARNING`, `ERROR` (default: `"INFO"`)
 - `LOGGER_BACKUP_COUNT`: Number of log files to retain (default: `30`)
 - `LOGGER_CONSOLE_OUTPUT`: Enable console logging (default: `True`)
 
 #### How to Modify
 
-Edit `src/config.py` and change the values:
+Edit `src/bitcoin_mcp/config.py` and change the values:
 ```python
 # Example: Increase cache time and reduce retries
 CACHE_TTL_TIME: int = 300  # 5 minutes instead of 1

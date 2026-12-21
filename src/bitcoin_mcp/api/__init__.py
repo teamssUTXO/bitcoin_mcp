@@ -1,9 +1,9 @@
 import asyncio
 
-from src.api.alternative_client import close_alternative_client
-from src.api.blockchain_client import close_blockchain_client
-from src.api.coingecko_client import close_coingecko_client
-from src.api.mempool_client import close_mempool_client
+from bitcoin_mcp.api.alternative_client import close_alternative_client
+from bitcoin_mcp.api.blockchain_client import close_blockchain_client
+from bitcoin_mcp.api.coingecko_client import close_coingecko_client
+from bitcoin_mcp.api.mempool_client import close_mempool_client
 
 
 async def close_all_api_clients() -> None:

@@ -1,4 +1,4 @@
-from src.core.market import get_market_analyser_client
+from bitcoin_mcp.core.market import get_market_analyser_client
 
 
 async def get_cryptomarket_overview() -> str:

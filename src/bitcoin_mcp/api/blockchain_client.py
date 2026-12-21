@@ -1,6 +1,6 @@
 from typing import Optional
-from src.api.client import APIClient
-from src.config import Config
+from bitcoin_mcp.api.client import APIClient
+from bitcoin_mcp.config import Config
 
 class BlockchainClient(APIClient):
     def __init__(self):

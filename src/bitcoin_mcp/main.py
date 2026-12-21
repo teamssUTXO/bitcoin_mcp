@@ -1,9 +1,3 @@
-# manually add project root to sys.path => entire repo becomes usable
-import sys
-import os
-ROOT = os.path.dirname(os.path.dirname(__file__))
-sys.path.append(ROOT)
-
 import logging
 import argparse
 from contextlib import asynccontextmanager
@@ -14,10 +8,10 @@ from starlette.middleware.cors import CORSMiddleware
 
 from mcp.server.mcpserver import MCPServer
 
-from src.tools import register_tools
+from bitcoin_mcp.tools import register_tools
 
-from src.log import get_logger
-from src.api import close_all_api_clients
+from bitcoin_mcp.log import get_logger
+from bitcoin_mcp.api import close_all_api_clients
 
 
 get_logger = get_logger()
@@ -41,9 +35,10 @@ register_tools(mcp)
 async def health_check(request):
     return JSONResponse({"status": "healthy", "service": "bitcoin_mcp_server"})
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run MCP Server")
-    parser.add_argument("--port", "-p", type=int, help="Localhost port to listen on")
+def main() -> None:
+    """Entry point of the `bitcoin-mcp` command: stdio by default, Streamable HTTP with --port."""
+    parser = argparse.ArgumentParser(prog="bitcoin-mcp", description="Bitcoin MCP server (stdio by default)")
+    parser.add_argument("--port", "-p", type=int, help="serve Streamable HTTP on this port instead of stdio")
     args = parser.parse_args()
 
     if args.port:
@@ -63,3 +58,7 @@ if __name__ == "__main__":
     else:
         logger.info("Server ready, starting STDIO MCP Server")
         mcp.run()
+
+
+if __name__ == "__main__":
+    main()
