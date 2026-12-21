@@ -164,12 +164,13 @@ class TransactionAnalyzer:
         return result
 
 
-    async def get_address_transactions(self, address: str) -> Optional[str]:
+    async def get_address_transactions(self, address: str, limit: int = 10) -> Optional[str]:
         """
         Retrieves the transaction history for a specific Bitcoin address.
 
         Args:
             address: The Bitcoin address to query.
+            limit: How many of the most recent transactions to list (1 to 50).
 
         Returns:
             A formatted string listing recent transactions, including:
@@ -178,7 +179,8 @@ class TransactionAnalyzer:
             - The net balance change of this address in each transaction (sats).
             Returns None if the address has no history. Raises APIError if an API call fails.
         """
-        data: dict = await self.blockchain.get_address_info(address)
+        limit = max(1, min(limit, 50))
+        data: dict = await self.blockchain.get_address_info(address, tx_limit=limit)
         if not data:
             return None
 
@@ -187,31 +189,17 @@ class TransactionAnalyzer:
         len_txs: int = len(infos.txs)
 
         txs_hash: list = [tx["hash"] for tx in infos.txs]
-        txs_date: list = [datetime.fromtimestamp(tx["time"], timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC') for tx in infos.txs]
+        txs_date: list = [datetime.fromtimestamp(tx["time"], timezone.utc).strftime('%Y-%m-%d %H:%M UTC') for tx in infos.txs]
 
         # blockchain.info `result`: what this address received minus what it spent in the tx.
         net_changes: list = [tx.get("result", 0) for tx in infos.txs]
 
-        # Destinations(address + amount)
-        # Removed because too many tokens
-        # destinations: list = [
-        #     [
-        #         (o.get("addr", ""), o.get("value", 0))
-        #         for o in tx.get("out", [])
-        #     ]
-        #     for tx in infos.txs
-        # ]
-
-        result: str = ""
+        result: str = (
+            f"## Last {len_txs} Transactions of {address} ({infos.n_tx:,} in total)\n"
+            f"Date | Net Change | TXID\n"
+        )
         for i in range(len_txs):
-            result += f"TXID: {txs_hash[i]}\n"
-            result += f"Date: {txs_date[i]}\n"
-            result += f"Net Change: {net_changes[i]:+} sat\n"
-            # result += "Destinations :\n"
-
-            # for addr, value in destinations[i]:
-            #     result += f"  → {addr} : {value} sats\n"
-            # result += "\n"
+            result += f"{txs_date[i]} | {net_changes[i]:+,} sat | {txs_hash[i]}\n"
 
         return result
 

@@ -64,7 +64,7 @@ async def get_transaction_input_output(txid: str) -> str:
     return await get_transactions_analyser_client().get_tx_inputs_outputs(txid)
 
 
-async def get_transactions_of_address(address: str) -> str:
+async def get_transactions_of_address(address: str, limit: int = 10) -> str:
     """
     Use this to get the complete transaction history of a Bitcoin address.
 
@@ -79,7 +79,7 @@ async def get_transactions_of_address(address: str) -> str:
 
     Use cases: When you need to audit an address's activity, track payment history, verify specific transactions, or investigate suspicious activity.
     """
-    return await get_transactions_analyser_client().get_address_transactions(address)
+    return await get_transactions_analyser_client().get_address_transactions(address, limit)
 
 
 TOOLS = (

@@ -97,7 +97,7 @@ class AddressAnalyzer:
             - Total number of transactions.
             Returns None if data is missing. Raises APIError if an API call fails.
         """
-        data: dict = await self.blockchain.get_address_info(address)
+        data: dict = await self.blockchain.get_address_info(address, tx_limit=0)
         if not data:
             return None
 

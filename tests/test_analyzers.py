@@ -53,19 +53,22 @@ class TestLatestBlocks(FixtureTest):
     fixture = "blocks_latest"
 
     async def test_lists_ten_blocks_and_one_aggregate(self):
+        blocks = response(self.fixture, "/v1/blocks")
         out = await BlockAnalyzer().get_latest_blocks_info()
 
-        self.assertTrue(out.startswith("## Last 10 Blocks Details"))
-        self.assertEqual(out.count("#### Block "), 10)
+        self.assertTrue(out.startswith("## Last 10 Blocks"))
+        block_lines = [line for line in out.splitlines() if re.match(r"^\d+ \| ", line)]
+        self.assertEqual([int(line.split(" | ")[0]) for line in block_lines], [b["height"] for b in blocks[:10]])
         self.assertEqual(out.count("## Aggregate Statistics"), 1)
+        self.assertLess(len(out), 1500)  # one line per block
 
     async def test_size_in_megabytes_and_time_in_utc(self):
         first = response(self.fixture, "/v1/blocks")[0]
         out = await BlockAnalyzer().get_latest_blocks_info()
 
-        self.assertIn(f"Size: {first['size'] / 1_000_000:.2f} MB", out)
-        self.assertIn(f"Time: {utc_day(first['timestamp'])}", out)
-        self.assertNotIn(f"Time: {first['timestamp']}\n", out)
+        self.assertIn(f"| {first['size'] / 1_000_000:.2f} MB |", out)
+        self.assertIn(f"{first['height']} | {utc_day(first['timestamp'])} ", out)
+        self.assertNotIn(str(first["timestamp"]), out)
 
 
 class TestLatestBlockSummary(FixtureTest):
@@ -110,13 +113,15 @@ class TestAddressTransactions(FixtureTest):
 
     async def test_reports_net_change_not_only_spent_amount(self):
         url, data = next(iter(load(self.fixture).items()))
-        address = url.rsplit("/", 1)[1]
+        address = url.rsplit("/", 1)[1].split("?")[0]
         out = await TransactionAnalyzer().get_address_transactions(address)
 
+        self.assertIn("?limit=10", url)  # only the transactions shown are downloaded
+        self.assertIn(f"({data['n_tx']:,} in total)", out)
         for tx in data["txs"]:
-            self.assertIn(f"TXID: {tx['hash']}", out)
-            self.assertIn(f"Net Change: {tx['result']:+} sat", out)
+            self.assertIn(f"| {tx['result']:+,} sat | {tx['hash']}", out)
         self.assertTrue(any(tx["result"] > 0 for tx in data["txs"]))  # a receive, which used to show 0
+        self.assertLess(len(out), 120 * (len(data["txs"]) + 2))  # one short line per transaction
 
 
 class TestMiningRanking(FixtureTest):
@@ -169,15 +174,30 @@ class TestMarketSentiment(FixtureTest):
             self.assertIn(f"{utc_day(day['timestamp'])}: {day['value']} - {day['value_classification']}", out)
 
 
+class TestMarketData(FixtureTest):
+    fixture = "market_sentiment"  # also holds the /coins/bitcoin response
+
+    async def test_report_is_compact(self):
+        market = response(self.fixture, "/coins/bitcoin")["market_data"]
+        out = await MarketAnalyzer().get_btc_market_data()
+
+        self.assertIn(f"Current Price: ${market['current_price']['usd']:,.2f}", out)
+        self.assertIn(f"7d {market['price_change_percentage_7d_in_currency']['usd']:+.2f}%", out)
+        self.assertNotIn("Description", out)
+        self.assertLess(len(out), 1200)
+
+
 class TestMarketTrending(FixtureTest):
     fixture = "market_trending"
 
     async def test_coins_rank_from_one_without_double_dollar(self):
+        coins = response(self.fixture, "/search/trending")["coins"]
         out = await MarketAnalyzer().get_trending_coins()
 
         self.assertNotIn("$$", out)
-        self.assertIn("Trending Rank: 1\n", out)
-        self.assertNotIn("Trending Rank: 0\n", out)
+        self.assertIn(f"\n1 | {coins[0]['item']['name']} ({coins[0]['item']['symbol']}) | ", out)
+        self.assertNotIn("\n0 | ", out)
+        self.assertLess(len(out), 1500)  # one line per coin, no descriptions
 
     async def test_categories_amounts_are_formatted(self):
         category = response(self.fixture, "/search/trending")["categories"][0]["data"]

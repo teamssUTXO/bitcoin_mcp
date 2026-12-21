@@ -59,7 +59,6 @@ class DataBitcoinMarket:
     def __post_init__(self):
         self.block_time_in_minutes: int = self.data.get("block_time_in_minutes", 0)
         self.hashing_algorithm: str = self.data.get("hashing_algorithm", "")
-        self.description: str = self.data.get("description", {}).get("en", "")
         self.white_paper_link: str = self.data.get("links", {}).get("whitepaper", "")
         self.repo_github_link: str = self.data.get("links", {}).get("repos_url", {}).get("github", [])[0]
         self.genesis_date: str = self.data.get("genesis_date", "")
@@ -90,24 +89,12 @@ class DataBitcoinMarket:
         self.price_change_percentage_200d: int = self.data.get("market_data", {}).get("price_change_percentage_200d_in_currency", {}).get("usd", 0)
         self.price_change_percentage_1y: int = self.data.get("market_data", {}).get("price_change_percentage_1y_in_currency", {}).get("usd", 0)
 
-        self.price_1h_before: float = self.price_before(self.current_price, self.price_change_percentage_1h)
-        self.price_24h_before: float = self.price_before(self.current_price, self.price_change_percentage_24h)
-        self.price_7d_before: float = self.price_before(self.current_price, self.price_change_percentage_7d)
-        self.price_14d_before: float = self.price_before(self.current_price, self.price_change_percentage_14d)
-        self.price_30d_before: float = self.price_before(self.current_price, self.price_change_percentage_30d)
-        self.price_60d_before: float = self.price_before(self.current_price, self.price_change_percentage_60d)
-        self.price_200d_before: float = self.price_before(self.current_price, self.price_change_percentage_200d)
-        self.price_1y_before: float = self.price_before(self.current_price, self.price_change_percentage_1y)
 
     @classmethod
     def from_data(cls, data: dict) -> DataBitcoinMarket:
         return cls(
             data=data,
         )
-
-    @staticmethod
-    def price_before(current_price: int, pct_change: int) -> float:
-        return current_price / (1 + pct_change / 100)
 
 
 @dataclass
@@ -146,7 +133,6 @@ class DataTrendingCoins:
         self.market_caps: list = [item.get("item", {}).get("data", {}).get("market_cap", 0) for item in self.data]
         self.total_volumes: list = [item.get("item", {}).get("data", {}).get("total_volume", 0) for item in self.data]
 
-        self.descriptions: list = [(item.get("item", {}).get("data", {}).get("content", {}) or {}).get("description", "description unavailable for this coin") for item in self.data]
 
     @classmethod
     def from_data(cls, data: dict) -> DataTrendingCoins:

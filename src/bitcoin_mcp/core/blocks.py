@@ -86,7 +86,7 @@ class BlockAnalyzer:
         blocks: list = data[:10]  # the API returns 15 blocks
         infos: DataLatestBlocks = DataLatestBlocks.from_data(blocks)
 
-        result: list = [f"## Last {len(blocks)} Blocks Details"]
+        result: list = [f"## Last {len(blocks)} Blocks", "Height | Mined (UTC) | Pool | Transactions | Size | Fees (avg rate)"]
 
         total_tx: int = sum(infos.txs_count)
         avg_tx: float = total_tx / len(blocks)
@@ -99,20 +99,14 @@ class BlockAnalyzer:
             avg_time: float = 0.0
 
         for i in range(len(blocks)):
-            mined_at: str = datetime.fromtimestamp(infos.timestamps[i], timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+            mined_at: str = datetime.fromtimestamp(infos.timestamps[i], timezone.utc).strftime('%Y-%m-%d %H:%M')
             result.append(
-                f"#### Block {infos.heights[i]} | {infos.ids[i]}\n"
-                f"Time: {mined_at}\n"
-                f"Transactions: {infos.txs_count[i]}\n"
-                f"Size: {infos.sizes[i] / 1_000_000:.2f} MB | Weight: {infos.weights[i]} WU\n"
-                f"Fees: {infos.totalsFees[i]} sat total | {infos.avgsFeeRate[i]} sat/vB avg\n"
-                f"Reward: {infos.rewards[i]} sat\n"
-                f"Pool: {infos.pools_slug[i]}\n"
-                f"Nonce: {infos.nonces[i]}\n"
+                f"{infos.heights[i]} | {mined_at} | {infos.pools_slug[i]} | {infos.txs_count[i]:,} tx | "
+                f"{infos.sizes[i] / 1_000_000:.2f} MB | {infos.totalsFees[i] / 100_000_000:.4f} BTC ({infos.avgsFeeRate[i]} sat/vB)"
             )
 
         result.append(
-            f"## Aggregate Statistics\n"
+            f"\n## Aggregate Statistics\n"
             f"Total Transactions: {total_tx}\n"
             f"Average per Block: {avg_tx:.0f}\n"
             f"Average Size: {avg_size_mb:.2f} MB\n"

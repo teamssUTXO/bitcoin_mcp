@@ -16,6 +16,13 @@ def _usd(value) -> str:
     return f"${value:,.0f}" if value else "N/A"
 
 
+def _price(value) -> str:
+    """Enough significant digits for both $45,000 and $0.000012."""
+    if not isinstance(value, (int, float)):
+        return "N/A"
+    return f"${value:,.2f}" if value >= 1 else f"${value:.4g}"
+
+
 def _pct(value) -> str:
     """Signed percentage; CoinGecko sends some of them as numeric strings."""
     try:
@@ -114,8 +121,8 @@ class MarketAnalyzer:
             - Tokenomics (Supply, FDV, Algorithm, and Block time).
             - 24h Volatility analysis (High, Low, and Percentage range).
             - Historical performance (ATH and ATL dates/prices).
-            - Comparative price change analysis (1h, 24h, 7d, 30d, 60d, 1y).
-            - Resource links (GitHub, Whitepaper, and Description).
+            - Price change over 1h, 24h, 7d, 30d, 60d and 1y.
+            - Resource links (GitHub and Whitepaper).
             Returns None if data is missing. Raises APIError if an API call fails.
         """
         data: dict = await self.coingecko.get_btc_market_data()
@@ -139,7 +146,7 @@ class MarketAnalyzer:
         result: str = (
             f"## Technical & Financial Report\n"
             f"Market Cap Rank: #{infos.market_cap_rank}\n"
-            f"Current Price: ${infos.current_price:,.4f}\n"
+            f"Current Price: ${infos.current_price:,.2f}\n"
             f"Market Cap: ${infos.market_cap:,.0f}\n"
             f"Genesis Date: {infos.genesis_date}\n\n"
 
@@ -150,28 +157,20 @@ class MarketAnalyzer:
             f"Algorithm: {infos.hashing_algorithm} | Block Time: {infos.block_time_in_minutes} min\n\n"
 
             f"## 24h Volatility\n"
-            f"High: ${infos.high_price_24h:,.4f}\n"
-            f"Low: ${infos.low_price_24h:,.4f}\n"
-            f"Range: {volatility_pct:.2f}% (${volatility_gap:,.4f})\n\n"
+            f"High: ${infos.high_price_24h:,.2f} | Low: ${infos.low_price_24h:,.2f} | "
+            f"Range: {volatility_pct:.2f}% (${volatility_gap:,.2f})\n\n"
 
             f"## Historical Performance\n"
-            f"ATH: ${infos.ath_price:,.4f} on {infos.ath_date[:10]} | Change: {infos.ath_change_percentage:.2f}%\n"
-            f"ATL: ${infos.atl_price:,.4f} on {infos.atl_date[:10]} | Change: {infos.atl_change_percentage:+.2f}%\n\n"
+            f"ATH: ${infos.ath_price:,.2f} on {infos.ath_date[:10]} | Change: {infos.ath_change_percentage:.2f}%\n"
+            f"ATL: ${infos.atl_price:,.2f} on {infos.atl_date[:10]} | Change: {infos.atl_change_percentage:+.2f}%\n\n"
 
-            f"## Price Change Analysis\n"
-            f"Period | Change % | Previous Price\n"
-            f"-------|----------|---------------\n"
-            f"1h     | {infos.price_change_percentage_1h:>+7.2f}% | ${infos.price_1h_before:,.4f}\n"
-            f"24h    | {infos.price_change_percentage_24h:>+7.2f}% | ${infos.price_24h_before:,.4f}\n"
-            f"7d     | {infos.price_change_percentage_7d:>+7.2f}% | ${infos.price_7d_before:,.4f}\n"
-            f"30d    | {infos.price_change_percentage_30d:>+7.2f}% | ${infos.price_30d_before:,.4f}\n"
-            f"60d    | {infos.price_change_percentage_60d:>+7.2f}% | ${infos.price_60d_before:,.4f}\n"
-            f"1y     | {infos.price_change_percentage_1y:>+7.2f}% | ${infos.price_1y_before:,.4f}\n\n"
+            f"## Price Change\n"
+            f"1h {infos.price_change_percentage_1h:+.2f}% | 24h {infos.price_change_percentage_24h:+.2f}% | "
+            f"7d {infos.price_change_percentage_7d:+.2f}% | 30d {infos.price_change_percentage_30d:+.2f}% | "
+            f"60d {infos.price_change_percentage_60d:+.2f}% | 1y {infos.price_change_percentage_1y:+.2f}%\n\n"
 
             f"## Resources\n"
-            f"GitHub: {infos.repo_github_link}\n"
-            f"Whitepaper: {infos.white_paper_link}\n"
-            f"Description: {infos.description}"
+            f"GitHub: {infos.repo_github_link} | Whitepaper: {infos.white_paper_link}"
         )
 
         return result
@@ -237,7 +236,6 @@ class MarketAnalyzer:
             - Trending and Market Cap rankings.
             - Current price, 24h historical price, and percentage change.
             - Market Cap and 24h trading volume.
-            - A brief description of each trending coin.
             Returns None if data is empty. Raises APIError if an API call fails.
         """
         data: dict = await self.coingecko.get_market_trend()
@@ -246,17 +244,14 @@ class MarketAnalyzer:
 
         infos: DataTrendingCoins = DataTrendingCoins.from_data(data)
 
-        result: list = ["=== Trending Coins ==="]
+        count: int = min(len(infos.names), 10)
+        result: list = [f"## Top {count} Trending Coins (CoinGecko)", "Rank | Coin | Price | 24h | Market Cap (rank) | 24h Volume"]
 
-        for i in range(len(data.get("coins", []))):
+        for i in range(count):
+            rank = infos.ranks[i] + 1 if isinstance(infos.ranks[i], int) else "N/A"
             result.append(
-                f"## {infos.names[i]} ({infos.symbols[i]})\n"
-                f"Trending Rank: {infos.ranks[i] + 1 if isinstance(infos.ranks[i], int) else 'N/A'}\n"
-                f"Price: ${infos.prices[i]:.8f}\n"
-                f"Price 24h Ago: ${(infos.prices[i] / (1 + (infos.prices_changed[i] / 100))):.8f} | Change: {infos.prices_changed[i]:+.2f}%\n"
-                f"Market Cap: {_usd(infos.market_caps[i])} | Rank: {infos.market_cap_ranks[i]}\n"
-                f"24h Volume: {_usd(infos.total_volumes[i])}\n\n"
-                f"Description: {infos.descriptions[i]}\n"
+                f"{rank} | {infos.names[i]} ({infos.symbols[i]}) | {_price(infos.prices[i])} | {_pct(infos.prices_changed[i])} | "
+                f"{_usd(infos.market_caps[i])} (#{infos.market_cap_ranks[i]}) | {_usd(infos.total_volumes[i])}"
             )
 
         return "\n".join(result)

@@ -19,12 +19,13 @@ class BlockchainClient(APIClient):
 
     # === BITCOIN ADDRESSES INFORMATIONS ===
 
-    async def get_address_info(self, address: str) -> Optional[dict]:
+    async def get_address_info(self, address: str, tx_limit: int) -> Optional[dict]:
         """
         Returns the information for a Bitcoin address (param address in base58 or hash160)
+        and its `tx_limit` most recent transactions (0 for none: the response is then tiny)
         Docs : "https://www.blockchain.com/fr/explorer/api/blockchain_api"
         """
-        return await self.get(f"/rawaddr/{address}")
+        return await self.get(f"/rawaddr/{address}?limit={tx_limit}")
 
 
 # Singleton instance for the client

@@ -80,6 +80,7 @@ class DataTransactionsAddress:
 
     def __post_init__(self):
         self.txs: list = self.data.get("txs", [])
+        self.n_tx: int = self.data.get("n_tx", len(self.txs))
 
     @classmethod
     def from_data(cls, data: dict) -> DataTransactionsAddress:
