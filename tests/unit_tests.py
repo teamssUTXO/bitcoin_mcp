@@ -832,7 +832,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
     async def test_success_returns_text(self, mock_method):
         mock_method.return_value = "Block Hash #840,000: abc"
 
-        result = await self.call("get_block_hash_with_height", {"height": 840000})
+        result = await self.call("get_block_hash", {"height": 840000})
 
         self.assertFalse(result.is_error)
         self.assertEqual(result.content[0].text, "Block Hash #840,000: abc")
@@ -844,7 +844,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
 
         mock_method.side_effect = APIError("https://mempool.space/api/block-height/1 returned HTTP 404: Block not found")
 
-        result = await self.call("get_block_hash_with_height", {"height": 1})
+        result = await self.call("get_block_hash", {"height": 1})
 
         self.assertTrue(result.is_error)
         self.assertIn("HTTP 404: Block not found", result.content[0].text)
@@ -853,7 +853,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
     async def test_no_data_is_an_error(self, mock_method):
         mock_method.return_value = None
 
-        result = await self.call("get_summary_of_latest_block", {})
+        result = await self.call("get_latest_block", {})
 
         self.assertTrue(result.is_error)
         self.assertIn("No data available", result.content[0].text)
@@ -862,9 +862,25 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
     async def test_unexpected_error_is_an_error(self, mock_method):
         mock_method.side_effect = KeyError("height")
 
-        result = await self.call("get_summary_of_latest_block", {})
+        result = await self.call("get_latest_block", {})
 
         self.assertTrue(result.is_error)
+
+    async def test_names_and_descriptions_stay_lean(self):
+        """Tool names follow one convention, and the tool list sent to the model stays small"""
+        import re
+        from mcp import Client
+        from mcp.server.mcpserver import MCPServer
+        from bitcoin_mcp.tools import register_tools
+
+        server = MCPServer("test")
+        register_tools(server)
+        async with Client(server) as client:
+            tools = (await client.list_tools()).tools
+
+        for tool in tools:
+            self.assertRegex(tool.name, r"^get_[a-z]+(_[a-z]+)*$")  # get_<subject>[_<facet>], no numbers
+        self.assertLess(sum(len(t.description) for t in tools), 6000)  # sent at the start of every conversation
 
     async def test_schema_hides_context(self):
         from mcp import Client
@@ -877,7 +893,7 @@ class TestToolLayer(unittest.IsolatedAsyncioTestCase):
             tools = {t.name: t for t in (await client.list_tools()).tools}
 
         self.assertEqual(len(tools), 23)
-        schema = tools["get_block_hash_with_height"].input_schema
+        schema = tools["get_block_hash"].input_schema
         self.assertEqual(list(schema["properties"]), ["height"])
         self.assertEqual(schema["required"], ["height"])
 

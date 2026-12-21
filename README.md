@@ -160,52 +160,48 @@ See [README.Docker.md](README.Docker.md). The container serves Streamable HTTP o
 
 ## 🛠️ Available Tools
 
-The Bitcoin MCP Server provides the following tools organized by category:
+The Bitcoin MCP Server provides 23 read-only tools, organized by category:
 
-### 📬 Address Tools
+### 🌐 Network
 
-- `get_address_overview` 
-- `get_info_about_address`
+- `get_network_overview`: height, price, hashrate, difficulty, last 24h activity, mempool, supply
+- `get_recommended_fees`: fee rates for ~10 min, ~30 min, ~1 h and economy
+- `get_network_health`: health score and the indicators behind it
 
-### 📦 Block Tools
+### 📦 Blocks
 
-- `get_10_latest_blocks_informations` 
-- `get_block_hash_with_height`
-- `get_summary_of_latest_block`
+- `get_latest_block`: the most recent block
+- `get_latest_blocks`: the last 10 blocks, one line each
+- `get_block_hash`: hash of the block at a given height
 
-### 💸 Transaction Tools
+### 💸 Transactions
 
-- `get_bitcoin_transaction_infos`
-- `get_transaction_input_output`
-- `get_transactions_of_address`
+- `get_transaction`: status, amount, fee and fee rate, size
+- `get_transaction_flow`: every input and output with amounts and addresses
+- `get_address_transactions`: recent transactions of an address (`limit`, default 10)
 
-### 💰 Market Tools
+### 📬 Addresses
 
-- `get_bitcoin_price_usd`
-- `get_bitcoin_market_data`
-- `get_cryptomarket_overview`
-- `get_bitcoin_market_sentiment`
-- `get_trending_coins`
-- `get_trending_categories`
-- `get_trending_nfts`
+- `get_address_details`: balances (confirmed and pending), category, activity, outputs
+- `get_address_summary`: balance, total received and sent, transaction count
 
-### ⛏️ Mining Tools
+### 💰 Market
 
-- `get_mining_pools_hashrates_3month`
-- `get_top_10_mining_pools_rank`
-- `get_bitcoin_network_mining_pools_statistics`
-- `get_top1_mining_pool`
-- `get_mining_pool_by_slugl`
+- `get_bitcoin_price`: current price in USD
+- `get_bitcoin_market_data`: market cap, supply, highs and lows, price changes
+- `get_bitcoin_sentiment`: community votes and 7-day Fear & Greed Index
+- `get_crypto_market_overview`: whole crypto market
+- `get_trending_coins`, `get_trending_categories`, `get_trending_nfts`: what is trending on CoinGecko
 
-### 🌐 Network Tools
+### ⛏️ Mining
 
-- `get_bitcoin_network_overview`
-- `get_bitcoin_network_recommended_fees`
-- `get_bitcoin_network_health`
+- `get_mining_pools_ranking`: top 10 pools by blocks mined (3 months)
+- `get_mining_pools_hashrate`: top 10 pools by hashrate (3 months)
+- `get_top_mining_pool`: the #1 pool
+- `get_mining_pool`: one pool by slug
+- `get_mining_statistics`: concentration of mining
 
-Total: **20+ tools** and growing!
-
-For detailed tool documentation, see the inline help in each tool module or use the MCP Inspector.
+Each tool's description, as the AI sees it, is in `src/bitcoin_mcp/tools/`. You can also browse them with the MCP Inspector.
 
 ---
 

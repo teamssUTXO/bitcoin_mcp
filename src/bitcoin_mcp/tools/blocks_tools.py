@@ -1,61 +1,30 @@
 from bitcoin_mcp.core.blocks import get_blocks_analyser_client
 
 
-async def get_summary_of_latest_block() -> str:
+async def get_latest_block() -> str:
     """
-    Use this to get a summary of the most recently mined block on the Bitcoin blockchain.
-
-    Returns detailed metrics in string format:
-    - Block height (current blockchain tip)
-    - Block hash
-    - Timestamp of when the block was mined
-    - Block Index
-
-    Use cases: When you need current blockchain state information, to verify the latest block, or to check recent mining activity.
+    The most recently mined Bitcoin block: height, hash, and when it was mined (UTC and minutes ago).
     """
     return await get_blocks_analyser_client().get_latest_block_summary()
 
 
-async def get_block_hash_with_height(height: int) -> str:
+async def get_block_hash(height: int) -> str:
     """
-    Use this to retrieve the unique hash identifier of a Bitcoin block by specifying its height (position in the blockchain).
-
-    Returns the block hash in string format for the given height.
-
-    Block height represents the block's position in the blockchain (e.g., height 0 is the Genesis block, height 875000 is the 875,000th block).
-
-    Use cases: When you need to identify a specific block by its position, to verify block integrity, or to look up historical blocks.
+    Hash of the Bitcoin block at a given height (0 is the genesis block).
     """
     return await get_blocks_analyser_client().get_block_by_height(height)
 
 
-async def get_10_latest_blocks_informations() -> str:
+async def get_latest_blocks() -> str:
     """
-    Use this to get detailed information and statistics about the 10 most recently mined Bitcoin blocks.
-
-    Returns comprehensive metrics in string format for each of the last 10 blocks:
-    - Block height and unique identifier (hash)
-    - Mining timestamp
-    - Transaction count
-    - Block size (in MB) and weight
-    - Total fees collected and average fee rate (sat/vB)
-    - Block reward (in satoshis)
-    - Mining pool that found the block
-    - Nonce value
-
-    Also includes aggregate statistics across all 10 blocks:
-    - Total number of transactions
-    - Average transactions per block
-    - Average block size
-    - Average time between blocks (in minutes)
-
-    Use cases: When you need to analyze recent blockchain activity trends, compare mining pool performance, or monitor network congestion.
+    The last 10 Bitcoin blocks, one line each (height, time, mining pool, transactions, size, fees),
+    plus averages: transactions per block, block size and time between blocks.
     """
     return await get_blocks_analyser_client().get_latest_blocks_info()
 
 
 TOOLS = (
-    get_10_latest_blocks_informations,
-    get_block_hash_with_height,
-    get_summary_of_latest_block,
+    get_latest_blocks,
+    get_block_hash,
+    get_latest_block,
 )
