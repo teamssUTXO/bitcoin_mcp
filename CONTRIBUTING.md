@@ -160,7 +160,7 @@ Check [Conventionals Commit Messages](https://gist.github.com/joshbuchea/6f47e86
    - Screenshots or examples (if relevant)
    - Testing steps
 
-Run the unit tests with `uv run --with pytest pytest tests/unit_tests.py`, then check your tools by hand with [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+Run the unit tests with `uv run --with pytest pytest` (analyzer tests replay real API responses from `tests/fixtures/`; refresh them with `uv run python tests/record_fixtures.py`), then check your tools by hand with [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 ### Adding a New Bitcoin Client
 

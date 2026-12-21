@@ -21,18 +21,13 @@ async def get_cryptomarket_overview() -> str:
 
 async def get_bitcoin_price_usd() -> str:
     """
-    Use this to get Bitcoin's current USD price and essential market indicators.
+    Use this to get Bitcoin's current price in USD.
 
-    Returns key metrics in string format:
-    - Current Bitcoin price in USD
-    - Estimated price 24 hours ago
-    - 24-hour price change percentage
-    - Total market capitalization in USD
-    - 24-hour trading volume in USD
-    - Volume-to-Cap ratio (liquidity indicator)
-    - Circulating supply (number of tokens)
+    Returns one line in string format: the current Bitcoin price in USD.
 
-    Use cases: When you need a quick Bitcoin price check with essential market context.
+    For market cap, volume, supply and price history, use `get_bitcoin_market_data`.
+
+    Use cases: When you need a quick Bitcoin price check.
     """
     return await get_market_analyser_client().get_btc_price_usd()
 

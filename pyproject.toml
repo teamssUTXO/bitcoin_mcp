@@ -8,3 +8,7 @@ dependencies = [
     "httpx",
     "mcp[cli]>=2.4,<3",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "unit_tests.py"]

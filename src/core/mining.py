@@ -32,18 +32,20 @@ class MiningPoolAnalyzer:
 
         infos: DataRankingMiningPools = DataRankingMiningPools.from_data(data)
 
-        total_blocks = sum(p.get("blockCount", 0) for p in infos.top10_pools)
+        network_blocks: int = data.get("blockCount") or sum(p.get("blockCount", 0) for p in infos.pools)
+        top10_blocks: int = sum(p.get("blockCount", 0) for p in infos.top10_pools)
 
-        result: str = "## Top Mining Pools (3-Month Hashrate)\n"
+        result: str = "## Top Mining Pools (Blocks Mined, Last 3 Months)\n"
 
         for i, pool in enumerate(infos.top10_pools, 1):
             name: str = pool.get('name', 'Unknown')
+            slug: str = pool.get('slug', '')
             block_count: int = pool.get('blockCount', 0)
-            percentage: float = (block_count / total_blocks * 100) if total_blocks > 0 else 0
+            percentage: float = (block_count / network_blocks * 100) if network_blocks > 0 else 0
 
-            result += f"#{i} {name}\n"
-            result += f"Blocks: {block_count} ({percentage:.2f}%)\n"
-        result += f"\nTotal Blocks: {total_blocks}\n"
+            result += f"#{i} {name} (slug: {slug})\n"
+            result += f"Blocks: {block_count} ({percentage:.2f}% of network)\n"
+        result += f"\nTop 10 Blocks: {top10_blocks} of {network_blocks} network blocks\n"
 
         return result
 
@@ -64,21 +66,14 @@ class MiningPoolAnalyzer:
 
         infos: DataHashratesMiningPools = DataHashratesMiningPools.from_data(data)
 
-        result: str = "=== Hashrates Mining Pools (3 mois) ===\n"
+        result: str = f"=== Mining Pools Hashrate (average over the last {infos.weeks} weeks) ===\n"
 
         for i, pool in enumerate(infos.pools, 1):
-            pool_name: str = pool.get('poolName', "")
-            hashrate: float = pool.get('avgHashrate', 0)
-            if hashrate > 0:
-                hashrate: float = hashrate / 1_000_000_000_000_000_000  # EH/s
-            share: float = (pool.get('share', 0))
-            if share > 0:
-                share *= 100
+            hashrate_ehs: float = pool["avgHashrate"] / 1e18
+            result += f"#{i} {pool['poolName']}\n"
+            result += f"Hashrate: {hashrate_ehs:.2f} EH/s | Network Share: {pool['share'] * 100:.2f}%\n"
 
-            result += f"#{i} {pool_name}\n"
-            result += f"Hashrate: {hashrate:.2f} EH/s | Network Share: {share:.2f}%\n"
-
-        return str(result)
+        return result
 
     async def get_top_pool(self) -> Optional[str]:
         """
@@ -139,13 +134,13 @@ class MiningPoolAnalyzer:
 
         infos: DataMiningPoolBySlug = DataMiningPoolBySlug.from_data(data)
 
-        unit: str = "H/s"
-        for u in ["H/s", "KH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s"]:
-            if infos.hashrate < 1000:
-                break
-            infos.hashrate /= 1000
-            unit = u
-        formatted_hashrate: str = f"{infos.hashrate:.2f} {unit}"
+        hashrate: float = infos.hashrate or 0
+        units: list = ["H/s", "KH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s", "ZH/s"]
+        unit_index: int = 0
+        while hashrate >= 1000 and unit_index < len(units) - 1:
+            hashrate /= 1000
+            unit_index += 1
+        formatted_hashrate: str = f"{hashrate:.2f} {units[unit_index]}"
 
         if infos.addresses:
             addr_list: str = "\n".join([f"  - {addr}" for addr in infos.addresses])
@@ -159,8 +154,9 @@ class MiningPoolAnalyzer:
             f"## Technical Performance\n"
             f"Hashrate: {formatted_hashrate}\n\n"
             f"## Block Statistics\n"
-            f"Blocks Found: {infos.block_count}\n"
-            f"Network Share: {infos.block_share}\n\n"
+            f"Blocks Found (all time): {infos.block_count}\n"
+            f"Network Share (all time): {infos.block_share * 100:.2f}%\n"
+            f"Network Share (last week): {infos.block_share_1w * 100:.2f}%\n\n"
             f"## Pool Addresses\n"
             f"{addr_list}"
         )
@@ -187,7 +183,7 @@ class MiningPoolAnalyzer:
         num_pools: int = len(infos.pools)
 
         total_blocks: int = sum(p.get("blockCount", 0) for p in infos.pools)
-        avg_blocks_per_pool: int = int(total_blocks / num_pools) if num_pools > 0 else 0
+        avg_blocks_per_pool: float = total_blocks / num_pools if num_pools > 0 else 0
 
         top_pool: dict = max(infos.pools, key=lambda x: x.get('blockCount', 0))
         top_pool_name: str = top_pool.get('name', 'Unknown')
@@ -208,7 +204,7 @@ class MiningPoolAnalyzer:
             f"Blocks: {top_pool_blocks} | Dominance: {dominance_percentage:.2f}%\n\n"
             f"## Power Distribution\n"
             f"Smallest Pool: {bottom_pool_blocks} blocks\n"
-            f"Leader/Average Ratio: {(top_pool_blocks / avg_blocks_per_pool):.1f}x\n"
+            f"Leader/Average Ratio: {(top_pool_blocks / avg_blocks_per_pool if avg_blocks_per_pool else 0):.1f}x\n"
         )
 
         return result

@@ -10,6 +10,7 @@ class DataTransactionInfo:
         self.vin: list = self.data.get("vin", [])
         self.vout: list = self.data.get("vout", [])
         self.size: int = self.data.get("size", 0)
+        self.weight: int = self.data.get("weight", 0)
         self.fee: int = self.data.get("fee", 0)
         self.status: dict = self.data.get("status", {})
 
@@ -30,7 +31,9 @@ class DataTxInput:
         self.txid: str = self.data.get("txid", "")
         self.vout_index: int = self.data.get("vout_index", 0)
         self.address: str = self.prev.get("scriptpubkey_address", "")
+        self.script_type: str = self.prev.get("scriptpubkey_type", "")
         self.value: int = self.prev.get("value", 0)
+        self.is_coinbase: bool = self.data.get("is_coinbase", False)
 
     @classmethod
     def from_data(cls, data: dict) -> DataTxInput:
@@ -45,6 +48,7 @@ class DataTxOutput:
 
     def __post_init__(self):
         self.address: str = self.data.get('scriptpubkey_address',"")
+        self.script_type: str = self.data.get('scriptpubkey_type', "")
         self.value: int = self.data.get('value',0)
 
     @classmethod

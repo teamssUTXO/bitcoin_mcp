@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timezone
 from typing import Optional
 
 from src.api.coingecko_client import get_coingecko_client
@@ -6,6 +7,21 @@ from src.api.alternative_client import get_alternative_client
 
 from src.data.market_dataclasses import DataMarketOverview, DataBitcoinOverview, DataBitcoinMarket, \
     DataBitcoinMarketSentiment, DataTrendingCategories, DataTrendingCoins, DataTrendingNFTs, DataBitcoinPriceUSD
+
+
+def _usd(value) -> str:
+    """CoinGecko sends some amounts preformatted ("$828,445,776") and others as numbers."""
+    if isinstance(value, str):
+        return value if value.startswith("$") else f"${value}"
+    return f"${value:,.0f}" if value else "N/A"
+
+
+def _pct(value) -> str:
+    """Signed percentage; CoinGecko sends some of them as numeric strings."""
+    try:
+        return f"{float(value):+.2f}%"
+    except (TypeError, ValueError):
+        return "N/A"
 
 
 class MarketAnalyzer:
@@ -182,15 +198,13 @@ class MarketAnalyzer:
 
         fg_lines: list = []
 
-        for i in range(7):
-            day_data = infos.fg_data[i]
-            if isinstance(day_data, dict):
-                value = day_data.get("value", "N/A")
-                classification = day_data.get("value_classification", "Unknown")
-            else:
-                value = "N/A"
-                classification = "Unknown"
-            fg_lines.append(f"  J+{i}: {value} - {classification}")
+        # Newest first: index 0 is today, then one entry per previous day.
+        for day_data in infos.fg_data[:7]:
+            timestamp = int(day_data.get("timestamp", 0) or 0)
+            day: str = datetime.fromtimestamp(timestamp, timezone.utc).strftime('%Y-%m-%d') if timestamp else "N/A"
+            value = day_data.get("value", "N/A")
+            classification = day_data.get("value_classification", "Unknown")
+            fg_lines.append(f"  {day}: {value} - {classification}")
         fg_history_txt = "\n".join(fg_lines)
 
         sentiment_label: str = "Neutral"
@@ -237,11 +251,11 @@ class MarketAnalyzer:
         for i in range(len(data.get("coins", []))):
             result.append(
                 f"## {infos.names[i]} ({infos.symbols[i]})\n"
-                f"Trending Rank: {infos.ranks[i]}\n"
+                f"Trending Rank: {infos.ranks[i] + 1 if isinstance(infos.ranks[i], int) else 'N/A'}\n"
                 f"Price: ${infos.prices[i]:.8f}\n"
                 f"Price 24h Ago: ${(infos.prices[i] / (1 + (infos.prices_changed[i] / 100))):.8f} | Change: {infos.prices_changed[i]:+.2f}%\n"
-                f"Market Cap: ${infos.market_caps[i]} | Rank: {infos.market_cap_ranks[i]}\n"
-                f"24h Volume: ${infos.total_volumes[i]}\n\n"
+                f"Market Cap: {_usd(infos.market_caps[i])} | Rank: {infos.market_cap_ranks[i]}\n"
+                f"24h Volume: {_usd(infos.total_volumes[i])}\n\n"
                 f"Description: {infos.descriptions[i]}\n"
             )
 
@@ -271,9 +285,9 @@ class MarketAnalyzer:
             result.append(
                 f"## Top {i + 1}: {infos.names[i]}\n"
                 f"Coins in Category: {infos.n_coins_count[i]}\n"
-                f"Market Cap: ${infos.market_caps[i]}\n"
-                f"Market Cap 24h Ago: ${(infos.market_caps[i] / (1 + (infos.market_caps_changed[i] / 100)))} | Change: {infos.market_caps_changed[i]:+.2f}%\n"
-                f"24h Volume: ${infos.total_volumes[i]}\n"
+                f"Market Cap: {_usd(infos.market_caps[i])}\n"
+                f"Market Cap 24h Ago: {_usd(infos.market_caps[i] / (1 + (infos.market_caps_changed[i] / 100)))} | Change: {_pct(infos.market_caps_changed[i])}\n"
+                f"24h Volume: {_usd(infos.total_volumes[i])}\n"
             )
 
         return "\n".join(result)
@@ -302,7 +316,7 @@ class MarketAnalyzer:
             result.append(
                 f"## NFT Top {i + 1}: {infos.names[i]} ({infos.symbols[i]})\n"
                 f"Currency: {infos.native_currencies[i]}\n"
-                f"Floor Price: {infos.floor_prices[i]} | 24h Change: {infos.floor_prices_24h_percentage_change[i]}%\n"
+                f"Floor Price: {infos.floor_prices[i]} | 24h Change: {_pct(infos.floor_prices_24h_percentage_change[i])}\n"
                 f"24h Volume: {infos.h24_volumes[i]}\n"
                 f"24h Avg Sale: {infos.h24_avg_sell_price[i]}\n"
             )

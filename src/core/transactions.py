@@ -1,5 +1,6 @@
 from typing import Optional
-from datetime import datetime
+import math
+from datetime import datetime, timezone
 
 from src.api.mempool_client import get_mempool_client
 from src.api.blockchain_client import get_blockchain_client
@@ -51,13 +52,14 @@ class TransactionAnalyzer:
         transaction_block_hash: str = infos.status.get('block_hash', '')
         transaction_block_height: int = infos.status.get('block_height', 0)
 
-        date_str: str = datetime.fromtimestamp(transaction_block_time).strftime(
-            '%Y-%m-%d %H:%M:%S') if transaction_block_time else 'UNCONFIRMED'
+        date_str: str = datetime.fromtimestamp(transaction_block_time, timezone.utc).strftime(
+            '%Y-%m-%d %H:%M:%S UTC') if transaction_block_time else 'UNCONFIRMED'
 
         total_sats_out: int = sum(out.get('value', 0) for out in infos.vout)
         total_btc_out: float = total_sats_out / Config.SATOSHI
 
-        sat_per_byte: float = infos.fee / infos.size if infos.size > 0 else 0
+        vsize: int = math.ceil(infos.weight / 4) if infos.weight else infos.size
+        sat_per_vbyte: float = infos.fee / vsize if vsize > 0 else 0
 
         status_icon: str = "[CONFIRMED]" if infos.status.get("confirmed") else "[PENDING]"
 
@@ -68,9 +70,9 @@ class TransactionAnalyzer:
             f"## Economics & Flow\n"
             f"Total Amount: {total_btc_out:.8f} BTC\n"
             f"Fees Paid: {fee_btc:.8f} BTC\n"
-            f"Fee Rate: {sat_per_byte:.2f} sat/vB\n\n"
+            f"Fee Rate: {sat_per_vbyte:.2f} sat/vB\n\n"
             f"## Technical Structure\n"
-            f"Size: {infos.size} bytes\n"
+            f"Size: {infos.size} bytes | Virtual Size: {vsize} vB\n"
             f"Inputs: {nb_inputs}\n"
             f"Outputs: {nb_outputs}\n\n"
             f"## Block Information\n"
@@ -117,13 +119,21 @@ class TransactionAnalyzer:
 
         detailed_in_lines: list = []
         for i in inputs:
-            addr: str = i.address if i.address else "SYSTEM (Coinbase/Mint)"
+            if i.is_coinbase:
+                addr: str = "SYSTEM (Coinbase/Mint)"
+            else:
+                addr: str = i.address or f"{i.script_type.upper() or 'UNKNOWN'} script (no address)"
             val: float = i.value / Config.SATOSHI
             detailed_in_lines.append(f"  [IN]  {val:12.8f} BTC | SINCE: {addr}")
 
         detailed_out_lines: list = []
         for o in outputs:
-            addr: str = o.address if o.address else "DATA (OP_RETURN)"
+            if o.address:
+                addr: str = o.address
+            elif o.script_type == "op_return":
+                addr: str = "DATA (OP_RETURN)"
+            else:
+                addr: str = f"{o.script_type.upper() or 'UNKNOWN'} script (no address)"
             val: float = o.value / Config.SATOSHI
             detailed_out_lines.append(f"  [OUT] {val:12.8f} BTC | To:   {addr}")
 
@@ -165,7 +175,7 @@ class TransactionAnalyzer:
             A formatted string listing recent transactions, including:
             - Transaction ID (TXID).
             - Confirmation date and time.
-            - The specific amount sent by this address in each transaction (sats).
+            - The net balance change of this address in each transaction (sats).
             Returns None if the address has no history. Raises APIError if an API call fails.
         """
         data: dict = await self.blockchain.get_address_info(address)
@@ -177,16 +187,10 @@ class TransactionAnalyzer:
         len_txs: int = len(infos.txs)
 
         txs_hash: list = [tx["hash"] for tx in infos.txs]
-        txs_date: list = [datetime.fromtimestamp(tx["time"]) for tx in infos.txs]
+        txs_date: list = [datetime.fromtimestamp(tx["time"], timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC') for tx in infos.txs]
 
-        amount_sent: list = [
-            sum(
-                vin.get("prev_out", {}).get("value", 0)
-                for vin in tx.get("inputs", [])
-                if vin.get("prev_out", {}).get("addr") == address
-            )
-            for tx in infos.txs
-        ]
+        # blockchain.info `result`: what this address received minus what it spent in the tx.
+        net_changes: list = [tx.get("result", 0) for tx in infos.txs]
 
         # Destinations(address + amount)
         # Removed because too many tokens
@@ -202,7 +206,7 @@ class TransactionAnalyzer:
         for i in range(len_txs):
             result += f"TXID: {txs_hash[i]}\n"
             result += f"Date: {txs_date[i]}\n"
-            result += f"Amount: {amount_sent[i]} sat\n"
+            result += f"Net Change: {net_changes[i]:+} sat\n"
             # result += "Destinations :\n"
 
             # for addr, value in destinations[i]:

@@ -1,5 +1,5 @@
 from typing import Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timezone
 
 from src.api.blockchain_client import get_blockchain_client
 from src.api.mempool_client import get_mempool_client
@@ -34,9 +34,13 @@ class BlockAnalyzer:
 
         infos: DataLatestBlock = DataLatestBlock.from_data(data)
 
-        date_str: str = datetime.fromtimestamp(infos.timestamp).strftime('%Y-%m-%d %H:%M:%S') if infos.timestamp else 'N/A'
-        time_ago: Optional[timedelta] = datetime.now() - datetime.fromtimestamp(infos.timestamp) if infos.timestamp else None
-        time_ago_str: str = f"{int(time_ago.total_seconds() / 60)} minutes" if time_ago else "N/A"
+        if infos.timestamp:
+            mined_at = datetime.fromtimestamp(infos.timestamp, timezone.utc)
+            date_str: str = mined_at.strftime('%Y-%m-%d %H:%M:%S UTC')
+            minutes_ago: int = int((datetime.now(timezone.utc) - mined_at).total_seconds() // 60)
+            time_ago_str: str = f"{minutes_ago} minutes"
+        else:
+            date_str, time_ago_str = "N/A", "N/A"
 
         result: str = (
             f"## Latest Mined Block\n"
@@ -79,38 +83,41 @@ class BlockAnalyzer:
         if not data:
             return None
 
-        infos: DataLatestBlocks = DataLatestBlocks.from_data(data)
+        blocks: list = data[:10]  # the API returns 15 blocks
+        infos: DataLatestBlocks = DataLatestBlocks.from_data(blocks)
 
-        result: list = ["## Last 10 Blocks Details"]
+        result: list = [f"## Last {len(blocks)} Blocks Details"]
 
         total_tx: int = sum(infos.txs_count)
-        avg_tx: float = total_tx / len(data)
-        total_size: int = sum(infos.sizes)
-        avg_size: float = total_size / len(data)
+        avg_tx: float = total_tx / len(blocks)
+        avg_size_mb: float = sum(infos.sizes) / len(blocks) / 1_000_000
 
         if len(infos.timestamps) >= 2:
-            time_diffs: list[int] = [infos.timestamps[i] - infos.timestamps[i + 1] for i in
-                                range(len(infos.timestamps) - 1)]
-            avg_time: float = sum(time_diffs) / len(time_diffs) / 60  # in minutes
+            # Blocks come newest first: average gap between consecutive blocks.
+            avg_time: float = (infos.timestamps[0] - infos.timestamps[-1]) / (len(infos.timestamps) - 1) / 60
         else:
             avg_time: float = 0.0
 
-        for i in range(len(data)):
+        for i in range(len(blocks)):
+            mined_at: str = datetime.fromtimestamp(infos.timestamps[i], timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
             result.append(
                 f"#### Block {infos.heights[i]} | {infos.ids[i]}\n"
-                f"Time: {infos.timestamps[i]}\n"
+                f"Time: {mined_at}\n"
                 f"Transactions: {infos.txs_count[i]}\n"
-                f"Size: {infos.sizes[i]:.2f} MB | Weight: {infos.weights[i]}\n"
+                f"Size: {infos.sizes[i] / 1_000_000:.2f} MB | Weight: {infos.weights[i]} WU\n"
                 f"Fees: {infos.totalsFees[i]} sat total | {infos.avgsFeeRate[i]} sat/vB avg\n"
                 f"Reward: {infos.rewards[i]} sat\n"
                 f"Pool: {infos.pools_slug[i]}\n"
-                f"Nonce: {infos.nonces[i]}\n\n"
-                f"## Aggregate Statistics\n"
-                f"Total Transactions: {total_tx}\n"
-                f"Average per Block: {avg_tx:.0f}\n"
-                f"Average Size: {avg_size / 1_000_000:.2f} MB\n"
-                f"Average Block Time: {avg_time:.2f} min"
+                f"Nonce: {infos.nonces[i]}\n"
             )
+
+        result.append(
+            f"## Aggregate Statistics\n"
+            f"Total Transactions: {total_tx}\n"
+            f"Average per Block: {avg_tx:.0f}\n"
+            f"Average Size: {avg_size_mb:.2f} MB\n"
+            f"Average Block Time: {avg_time:.2f} min"
+        )
 
         return "\n".join(result)
 

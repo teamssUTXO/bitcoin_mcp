@@ -1,0 +1,34 @@
+{
+ "https://mempool.space/api/v1/mining/pool/foundryusa": {
+  "avgBlockHealth": 99.44,
+  "blockCount": {
+   "1w": 226,
+   "24h": 33,
+   "all": 77799
+  },
+  "blockShare": {
+   "1w": 0.24485373781148428,
+   "24h": 0.24812030075187969,
+   "all": 0.07930031353586092
+  },
+  "estimatedHashrate": 223019654217231730000,
+  "pool": {
+   "addresses": [
+    "12KKDt4Mj7N5UAkQMN7LtPZMayenXHa8KL",
+    "1FFxkVijzvUPUeHgkFjBk2Qw8j3wQY2cDw",
+    "bc1qxhmdufsvnuaaaer4ynz88fspdsxq2h9e9cetdj"
+   ],
+   "id": 112,
+   "link": "https://foundrydigital.com",
+   "name": "Foundry USA",
+   "regexes": [
+    "/2cDw/",
+    "Foundry USA Pool"
+   ],
+   "slug": "foundryusa",
+   "unique_id": 111
+  },
+  "reportedHashrate": null,
+  "totalReward": "37219900684797"
+ }
+}

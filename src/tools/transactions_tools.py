@@ -71,7 +71,7 @@ async def get_transactions_of_address(address: str) -> str:
     Returns a chronological list of all transactions in string format, with each transaction showing:
     - Transaction ID (txid) - unique identifier for the transaction
     - Transaction date and time
-    - Amount sent in satoshis
+    - Net balance change of the address in satoshis (received minus spent)
 
     This provides the full transaction history for an address, allowing you to see all incoming and outgoing payments over time. Each transaction can be further investigated using `get_bitcoin_transaction_infos` or `get_transaction_input_output` with the returned txid.
 

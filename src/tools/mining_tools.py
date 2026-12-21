@@ -65,7 +65,7 @@ async def get_mining_pool_by_slug(slug: str) -> str:
     - Network share percentage (portion of total Bitcoin blocks)
     - Pool's Bitcoin addresses used for receiving block rewards
 
-    The slug is a unique identifier for each mining pool (e.g., "foundry-usa", "antpool", "f2pool"). You can obtain slugs from `get_top1_mining_pool` or `get_top_10_mining_pools_rank`.
+    The slug is a unique identifier for each mining pool (e.g., "foundryusa", "antpool", "f2pool"). You can obtain slugs from `get_top1_mining_pool` or `get_top_10_mining_pools_rank`.
 
     Use cases: When you need detailed information about a specific mining pool that you already know by name or slug, to investigate a pool's addresses, or to verify a pool's technical specifications.
     """
