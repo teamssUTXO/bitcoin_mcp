@@ -160,16 +160,18 @@ Check [Conventionals Commit Messages](https://gist.github.com/joshbuchea/6f47e86
    - Screenshots or examples (if relevant)
    - Testing steps
 
-**Note**: Unit tests are not yet implemented. Please verify your contributions manually using [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+Run the unit tests with `uv run --with pytest pytest tests/unit_tests.py`, then check your tools by hand with [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 ### Adding a New Bitcoin Client
 
 1. Create API client in `/src/api/`
 2. Define dataclasses in `/src/data/`
 3. Implement logic in `/src/core/`
-4. Create MCP tools in `/src/tools/`
-5. Register tools in `/src/main.py`
+4. Create MCP tools in `/src/tools/`: plain async functions returning a string, listed in the module's `TOOLS` tuple
+5. Add that `TOOLS` tuple to `ALL_TOOLS` in `/src/tools/__init__.py`
 6. Update documentation
+
+Errors: let exceptions propagate. `APIClient.get` raises `APIError` when a call fails, and the shared tool wrapper turns it into an MCP tool error the model can read. Return `None` only when there is legitimately no data.
 
 Example: Adding Lightning Network Support
 ```
@@ -177,7 +179,7 @@ Example: Adding Lightning Network Support
 2. Create: src/data/lightning_dataclasses.py
 3. Create: src/core/lightning.py
 4. Create: src/tools/lightning_tools.py
-5. Update: src/main.py (register Lightning tools)
+5. Update: src/tools/__init__.py (add lightning_tools.TOOLS to ALL_TOOLS)
 6. Update: README.md (document new features)
 ```
 

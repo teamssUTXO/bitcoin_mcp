@@ -1,12 +1,7 @@
-import logging
-from typing import Optional
-from mcp.server.mcpserver import MCPServer, Context
 from src.core.network import get_network_analyser_client
 
 
-logger = logging.getLogger(__name__)
-
-async def get_bitcoin_network_overview(ctx: Context) -> Optional[str]:
+async def get_bitcoin_network_overview() -> str:
     """
     Use this for general Bitcoin blockchain questions about current state, health, or status.
 
@@ -37,24 +32,10 @@ async def get_bitcoin_network_overview(ctx: Context) -> Optional[str]:
     **Supply Information:**
     - Total BTC in circulation
     """
-    try:
-        logger.info("Tool Called : get_bitcoin_network_overview")
-        await ctx.info("Tool Called : get_bitcoin_network_overview")
+    return await get_network_analyser_client().get_network_stats()
 
-        network_analyzer = get_network_analyser_client()
-        data: str = await network_analyzer.get_network_stats()
 
-        logger.info("Tool get_bitcoin_network_overview succeeded")
-        await ctx.info("Tool get_bitcoin_network_overview succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_bitcoin_network_overview : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_bitcoin_network_overview : {e}")
-        return None
-
-async def get_bitcoin_network_recommended_fees(ctx: Context) -> Optional[str]:
+async def get_bitcoin_network_recommended_fees() -> str:
     """
     Use this to get current recommended Bitcoin transaction fees for different confirmation speed priorities.
 
@@ -73,24 +54,10 @@ async def get_bitcoin_network_recommended_fees(ctx: Context) -> Optional[str]:
 
     Use cases: When you need to know how much to pay for a Bitcoin transaction, to optimize transaction costs vs. speed, or to check if the network is congested.
     """
-    try:
-        logger.info("Tool Called : get_bitcoin_network_recommended_fees")
-        await ctx.info("Tool Called : get_bitcoin_network_recommended_fees")
+    return await get_network_analyser_client().get_network_recommended_fees()
 
-        network_analyzer = get_network_analyser_client()
-        data: str = await network_analyzer.get_network_recommended_fees()
 
-        logger.info("Tool get_bitcoin_network_recommended_fees succeeded")
-        await ctx.info("Tool get_bitcoin_network_recommended_fees succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_bitcoin_network_recommended_fees : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_bitcoin_network_recommended_fees : {e}")
-        return None
-
-async def get_bitcoin_network_health(ctx: Context) -> Optional[str]:
+async def get_bitcoin_network_health() -> str:
     """
     Use this to get a simplified health assessment of the Bitcoin network with a single score and status label.
 
@@ -100,35 +67,11 @@ async def get_bitcoin_network_health(ctx: Context) -> Optional[str]:
 
     The health score is a composite metric that considers factors like block production consistency, hashrate stability and transactions volume.
     """
-    try:
-        logger.info("Tool Called : get_bitcoin_network_health")
-        await ctx.info("Tool Called : get_bitcoin_network_health")
+    return await get_network_analyser_client().get_network_health()
 
-        network_analyzer = get_network_analyser_client()
-        data: str = await network_analyzer.get_network_health()
 
-        logger.info("Tool get_bitcoin_network_health succeeded")
-        await ctx.info("Tool get_bitcoin_network_health succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_bitcoin_network_health : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_bitcoin_network_health : {e}")
-        return None
-
-def register_network_tools(mcp: MCPServer):
-    """Registers all Bitcoin network tools"""
-    logger.info("Registering Network Tools...")
-
-    mcp.add_tool(get_bitcoin_network_overview)
-    mcp.add_tool(get_bitcoin_network_recommended_fees)
-    mcp.add_tool(get_bitcoin_network_health)
-
-    logger.info("Network Tools Registered")
-    
-    
-
-    
-    
-    
+TOOLS = (
+    get_bitcoin_network_overview,
+    get_bitcoin_network_recommended_fees,
+    get_bitcoin_network_health,
+)

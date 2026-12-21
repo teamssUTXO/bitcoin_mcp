@@ -1,12 +1,7 @@
-import logging
-from typing import Optional
-from mcp.server.mcpserver import MCPServer, Context
 from src.core.mining import get_mining_analyser_client
 
 
-logger = logging.getLogger(__name__)
-
-async def get_top_10_mining_pools_rank(ctx: Context) -> Optional[str]:
+async def get_top_10_mining_pools_rank() -> str:
     """
     Use this to get the ranking of the top 10 Bitcoin mining pools based on the number of blocks mined.
 
@@ -20,25 +15,10 @@ async def get_top_10_mining_pools_rank(ctx: Context) -> Optional[str]:
 
     Use cases: When you need to understand mining centralization, identify the dominant mining pools, or analyze the distribution of network hashrate.
     """
-    try:
-        logger.info("Tool Called : get_top_10_mining_pools_ranking")
-        await ctx.info("Tool Called : get_top_10_mining_pools_ranking")
-
-        mining_analyzer = get_mining_analyser_client()
-        data: str = await mining_analyzer.get_mining_pools_ranking()
-
-        logger.info("Tool get_top_10_mining_pools_ranking succeeded")
-        await ctx.info("Tool get_top_10_mining_pools_ranking succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_top_10_mining_pools_rank : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_top_10_mining_pools_rank : {e}")
-        return None
+    return await get_mining_analyser_client().get_mining_pools_ranking()
 
 
-async def get_mining_pools_hashrates_3month(ctx: Context) -> Optional[str]:
+async def get_mining_pools_hashrates_3month() -> str:
     """
     Use this to get the top 10 Bitcoin mining pools ranked by their average hashrate over the last 3 months.
 
@@ -52,25 +32,10 @@ async def get_mining_pools_hashrates_3month(ctx: Context) -> Optional[str]:
 
     Use cases: When you need to analyze mining pool trends over time, understand hashrate distribution patterns, or identify consistently dominant pools.
     """
-    try:
-        logger.info("Tool Called : get_top_10_mining_pools_hashrates_3month")
-        await ctx.info("Tool Called : get_top_10_mining_pools_hashrates_3month")
-
-        mining_analyzer = get_mining_analyser_client()
-        data: str = await mining_analyzer.get_mining_pool_hashrates()
-
-        logger.info("Tool get_top_10_mining_pools_hashrates_3month succeeded")
-        await ctx.info("Tool get_top_10_mining_pools_hashrates_3month succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_top_10_mining_pools_hashrates_3month : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_top_10_mining_pools_hashrates_3month : {e}")
-        return None
+    return await get_mining_analyser_client().get_mining_pool_hashrates()
 
 
-async def get_top1_mining_pool(ctx: Context) -> Optional[str]:
+async def get_top1_mining_pool() -> str:
     """
     Use this to get information about the current #1 ranked Bitcoin mining pool based on blocks mined over the last 3 months.
 
@@ -85,24 +50,10 @@ async def get_top1_mining_pool(ctx: Context) -> Optional[str]:
 
     Use cases: When you only need to know who currently dominates Bitcoin mining, to check if mining centralization is concerning, or to quickly identify the market leader.
     """
-    try:
-        logger.info("Tool Called : get_top1_mining_pool")
-        await ctx.info("Tool Called : get_top1_mining_pool")
+    return await get_mining_analyser_client().get_top_pool()
 
-        mining_analyzer = get_mining_analyser_client()
-        data: str = await mining_analyzer.get_top_pool()
 
-        logger.info("Tool get_top1_mining_pool succeeded")
-        await ctx.info("Tool get_top1_mining_pool succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_top1_mining_pool : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_top1_mining_pool : {e}")
-        return None
-
-async def get_mining_pool_by_slug(slug: str, ctx: Context) -> Optional[str]:
+async def get_mining_pool_by_slug(slug: str) -> str:
     """
     Use this to get comprehensive information about a specific Bitcoin mining pool using its unique slug identifier.
 
@@ -118,28 +69,10 @@ async def get_mining_pool_by_slug(slug: str, ctx: Context) -> Optional[str]:
 
     Use cases: When you need detailed information about a specific mining pool that you already know by name or slug, to investigate a pool's addresses, or to verify a pool's technical specifications.
     """
-    try:
-        logger.info("Tool Called : get_mining_pool_by_slug")
-        await ctx.info("Tool Called : get_mining_pool_by_slug")
+    return await get_mining_analyser_client().get_pool_by_slug(slug)
 
-        mining_analyzer = get_mining_analyser_client()
-        data: str = await mining_analyzer.get_pool_by_slug(slug)
 
-        logger.info("Tool get_mining_pool_by_slug succeeded")
-        await ctx.info("Tool get_mining_pool_by_slug succeeded")
-
-        return data
-
-    except TypeError as e:
-        logger.error(f"Invalid call or missing parameter: {e}")
-        await ctx.error(f"Invalid call or missing parameter: {e}")
-        return None
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_mining_pool_by_slug : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_mining_pool_by_slug : {e}")
-        return None
-
-async def get_bitcoin_network_mining_pools_statistics(ctx: Context) -> Optional[str]:
+async def get_bitcoin_network_mining_pools_statistics() -> str:
     """
     Use this to get aggregate statistics and analysis of the Bitcoin mining pool ecosystem.
 
@@ -163,36 +96,13 @@ async def get_bitcoin_network_mining_pools_statistics(ctx: Context) -> Optional[
 
     Use cases: When you need to understand the overall mining landscape, assess centralization risk, or compare the gap between dominant and small pools.
     """
-    try:
-        logger.info("Tool Called : get_bitcoin_network_mining_pools_statistics")
-        await ctx.info("Tool Called : get_bitcoin_network_mining_pools_statistics")
-
-        mining_analyzer = get_mining_analyser_client()
-        data: str = await mining_analyzer.get_mining_statistics()
-
-        logger.info("Tool get_bitcoin_network_mining_pools_statistics succeeded")
-        await ctx.info("Tool get_bitcoin_network_mining_pools_statistics succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_info_about_address : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_info_about_address : {e}")
-        return None
-
-def register_mining_tools(mcp: MCPServer):
-    """Registers all Bitcoin mining tools"""
-    logger.info("Registering Mining Tools...")
-
-    mcp.add_tool(get_mining_pools_hashrates_3month)
-    mcp.add_tool(get_top_10_mining_pools_rank)
-    mcp.add_tool(get_bitcoin_network_mining_pools_statistics)
-    mcp.add_tool(get_top1_mining_pool)
-    mcp.add_tool(get_mining_pool_by_slug)
-
-    logger.info("Mining Tools Registered")
+    return await get_mining_analyser_client().get_mining_statistics()
 
 
-
-
-
+TOOLS = (
+    get_mining_pools_hashrates_3month,
+    get_top_10_mining_pools_rank,
+    get_bitcoin_network_mining_pools_statistics,
+    get_top1_mining_pool,
+    get_mining_pool_by_slug,
+)

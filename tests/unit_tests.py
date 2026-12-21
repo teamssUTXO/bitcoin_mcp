@@ -68,7 +68,7 @@ class TestImports(unittest.TestCase):
     def test_import_api_client(self):
         """Test API client imports"""
         try:
-            from src.api.client import APIClient
+            from src.api.client import APIClient, APIError
             from src.api.mempool_client import MempoolClient, get_mempool_client
             from src.api.blockchain_client import (
                 BlockchainClient,
@@ -127,14 +127,10 @@ class TestImports(unittest.TestCase):
     def test_import_tools(self):
         """Test tools imports"""
         try:
-            from src.tools.network_tools import register_network_tools
-            from src.tools.transactions_tools import register_transactions_tools
-            from src.tools.blocks_tools import register_blocks_tools
-            from src.tools.addresses_tools import register_addresses_tools
-            from src.tools.market_tools import register_market_tools
-            from src.tools.mining_tools import register_mining_tools
+            from src.tools import ALL_TOOLS, register_tools
 
-            self.assertIsNotNone(register_network_tools)
+            self.assertIsNotNone(register_tools)
+            self.assertEqual(len(ALL_TOOLS), 23)
         except ImportError as e:
             self.fail(f"Failed to import tools: {e}")
 
@@ -479,10 +475,12 @@ class TestAPIClient(unittest.IsolatedAsyncioTestCase):
         )
         mock_get.side_effect = http_error
 
-        self.client.enable_retry = False
-        result = await self.client.get("/test")
+        from src.api.client import APIError
 
-        self.assertIsNone(result)
+        self.client.enable_retry = False
+        with self.assertRaises(APIError):
+            await self.client.get("/test")
+
         # Should only try once
         self.assertEqual(mock_get.call_count, 1)
 
@@ -591,48 +589,46 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
     async def test_api_client_network_timeout(self, mock_get):
         """Test APIClient handles network timeout"""
         import httpx
-        from src.api.client import APIClient
+        from src.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_get.side_effect = httpx.TimeoutException("Request timeout")
 
         with patch("asyncio.sleep", new_callable=AsyncMock):
-            result = await client.get("/test")
-
-        self.assertIsNone(result)
+            with self.assertRaisesRegex(APIError, "unreachable"):
+                await client.get("/test")
 
     @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
     async def test_api_client_network_error(self, mock_get):
         """Test APIClient handles network errors"""
         import httpx
-        from src.api.client import APIClient
+        from src.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_get.side_effect = httpx.NetworkError("Network error")
 
         with patch("asyncio.sleep", new_callable=AsyncMock):
-            result = await client.get("/test")
-
-        self.assertIsNone(result)
+            with self.assertRaisesRegex(APIError, "unreachable"):
+                await client.get("/test")
 
     @patch("httpx.AsyncClient.get", new_callable=AsyncMock)
     async def test_api_client_http_404_error(self, mock_get):
         """Test APIClient handles 404 errors without retry"""
         import httpx
-        from src.api.client import APIClient
+        from src.api.client import APIClient, APIError
 
         client = APIClient("https://test.example.com")
         mock_response = Mock()
         mock_response.status_code = 404
+        mock_response.text = "Block not found"
 
         http_error = httpx.HTTPStatusError(
             "Not found", request=Mock(), response=mock_response
         )
         mock_get.side_effect = http_error
 
-        result = await client.get("/test")
-
-        self.assertIsNone(result)
+        with self.assertRaisesRegex(APIError, "HTTP 404: Block not found"):
+            await client.get("/test")
         # Should not retry on 4xx errors
         self.assertEqual(mock_get.call_count, 1)
 
@@ -735,6 +731,76 @@ class TestBasicWorkflow(unittest.TestCase):
 
         test_path = Path(__file__)
         self.assertTrue(test_path.exists())
+
+
+# ============================================================================
+# TEST 10: Tool layer (what an MCP client sees)
+# ============================================================================
+class TestToolLayer(unittest.IsolatedAsyncioTestCase):
+    """Call tools in-process through an MCP client, with the analyzer mocked."""
+
+    async def call(self, name, arguments):
+        from mcp import Client
+        from mcp.server.mcpserver import MCPServer
+        from src.tools import register_tools
+
+        server = MCPServer("test")
+        register_tools(server)
+        async with Client(server) as client:
+            return await client.call_tool(name, arguments)
+
+    @patch("src.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
+    async def test_success_returns_text(self, mock_method):
+        mock_method.return_value = "Block Hash #840,000: abc"
+
+        result = await self.call("get_block_hash_with_height", {"height": 840000})
+
+        self.assertFalse(result.is_error)
+        self.assertEqual(result.content[0].text, "Block Hash #840,000: abc")
+        mock_method.assert_awaited_once_with(840000)
+
+    @patch("src.core.blocks.BlockAnalyzer.get_block_by_height", new_callable=AsyncMock)
+    async def test_api_error_reaches_client(self, mock_method):
+        from src.api.client import APIError
+
+        mock_method.side_effect = APIError("https://mempool.space/api/block-height/1 returned HTTP 404: Block not found")
+
+        result = await self.call("get_block_hash_with_height", {"height": 1})
+
+        self.assertTrue(result.is_error)
+        self.assertIn("HTTP 404: Block not found", result.content[0].text)
+
+    @patch("src.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
+    async def test_no_data_is_an_error(self, mock_method):
+        mock_method.return_value = None
+
+        result = await self.call("get_summary_of_latest_block", {})
+
+        self.assertTrue(result.is_error)
+        self.assertIn("No data available", result.content[0].text)
+
+    @patch("src.core.blocks.BlockAnalyzer.get_latest_block_summary", new_callable=AsyncMock)
+    async def test_unexpected_error_is_an_error(self, mock_method):
+        mock_method.side_effect = KeyError("height")
+
+        result = await self.call("get_summary_of_latest_block", {})
+
+        self.assertTrue(result.is_error)
+
+    async def test_schema_hides_context(self):
+        from mcp import Client
+        from mcp.server.mcpserver import MCPServer
+        from src.tools import register_tools
+
+        server = MCPServer("test")
+        register_tools(server)
+        async with Client(server) as client:
+            tools = {t.name: t for t in (await client.list_tools()).tools}
+
+        self.assertEqual(len(tools), 23)
+        schema = tools["get_block_hash_with_height"].input_schema
+        self.assertEqual(list(schema["properties"]), ["height"])
+        self.assertEqual(schema["required"], ["height"])
 
 
 if __name__ == "__main__":

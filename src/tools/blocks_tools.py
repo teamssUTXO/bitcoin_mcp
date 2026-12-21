@@ -1,11 +1,7 @@
-import logging
-from typing import Optional
-from mcp.server.mcpserver import MCPServer, Context
 from src.core.blocks import get_blocks_analyser_client
 
-logger = logging.getLogger(__name__)
 
-async def get_summary_of_latest_block(ctx: Context) -> Optional[str]:
+async def get_summary_of_latest_block() -> str:
     """
     Use this to get a summary of the most recently mined block on the Bitcoin blockchain.
 
@@ -17,25 +13,10 @@ async def get_summary_of_latest_block(ctx: Context) -> Optional[str]:
 
     Use cases: When you need current blockchain state information, to verify the latest block, or to check recent mining activity.
     """
-    try:
-        logger.info("Tool called : get_summary_of_latest_block")
-        await ctx.info("Tool called : get_summary_of_latest_block")
-
-        blocks_analyzer = get_blocks_analyser_client()
-        data: str = await blocks_analyzer.get_latest_block_summary()
-
-        logger.info("Tool get_summary_of_latest_block succeeded")
-        await ctx.info("Tool get_summary_of_latest_block succeeded")
-
-        return data
-
-    except Exception as e:
-        await ctx.error(f"Unexpected error in tool get_summary_of_latest_block : {e}")
-        logger.error(f"Unexpected error in tool get_summary_of_latest_block : {e}", exc_info=True)
-        return None
+    return await get_blocks_analyser_client().get_latest_block_summary()
 
 
-async def get_block_hash_with_height(height: int, ctx: Context) -> Optional[str]:
+async def get_block_hash_with_height(height: int) -> str:
     """
     Use this to retrieve the unique hash identifier of a Bitcoin block by specifying its height (position in the blockchain).
 
@@ -45,29 +26,10 @@ async def get_block_hash_with_height(height: int, ctx: Context) -> Optional[str]
 
     Use cases: When you need to identify a specific block by its position, to verify block integrity, or to look up historical blocks.
     """
-    try:
-        logger.info("Tool called : get_block_hash_with_height")
-        await ctx.info("Tool called : get_block_hash_with_height")
-
-        blocks_analyzer = get_blocks_analyser_client()
-        data: str = await blocks_analyzer.get_block_by_height(height)
-
-        logger.info("Tool get_block_hash_with_height succeeded")
-        await ctx.info("Tool get_block_hash_with_height succeeded")
-
-        return data
-
-    except TypeError as e:
-        logger.error(f"Invalid call or missing parameter: {e}")
-        await ctx.error(f"Invalid call or missing parameter: {e}")
-        return None
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_block_hash_with_height : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_block_hash_with_height : {e}")
-        return None
+    return await get_blocks_analyser_client().get_block_by_height(height)
 
 
-async def get_10_latest_blocks_informations(ctx: Context) -> Optional[str]:
+async def get_10_latest_blocks_informations() -> str:
     """
     Use this to get detailed information and statistics about the 10 most recently mined Bitcoin blocks.
 
@@ -89,35 +51,11 @@ async def get_10_latest_blocks_informations(ctx: Context) -> Optional[str]:
 
     Use cases: When you need to analyze recent blockchain activity trends, compare mining pool performance, or monitor network congestion.
     """
-    try :
-        logger.info("Tool called : get_10_latest_blocks_informations")
-        await ctx.info("Tool called : get_10_latest_blocks_informations")
-
-        blocks_analyzer = get_blocks_analyser_client()
-        data: str = await blocks_analyzer.get_latest_blocks_info()
-
-        logger.info("Tool get_10_latest_blocks_informations succeeded")
-        await ctx.info("Tool get_10_latest_blocks_informations succeeded")
-
-        return data
-
-    except Exception as e:
-        logger.error(f"Unexpected error in tool get_10_latest_blocks_informations : {e}", exc_info=True)
-        await ctx.error(f"Unexpected error in tool get_10_latest_blocks_informations : {e}")
-        return None
+    return await get_blocks_analyser_client().get_latest_blocks_info()
 
 
-def register_blocks_tools(mcp: MCPServer):
-    """Registers all Bitcoin network tools"""
-    logger.info("Registering Blocks Tools...")
-
-    mcp.add_tool(get_10_latest_blocks_informations)
-    mcp.add_tool(get_block_hash_with_height)
-    mcp.add_tool(get_summary_of_latest_block)
-
-    logger.info("Blocks Tools Registered")
-
-
-
-
-
+TOOLS = (
+    get_10_latest_blocks_informations,
+    get_block_hash_with_height,
+    get_summary_of_latest_block,
+)

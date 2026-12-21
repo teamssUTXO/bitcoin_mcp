@@ -1,9 +1,6 @@
-import logging
 from typing import Optional
 from src.api.client import APIClient
 from src.config import Config
-
-logger = logging.getLogger(__name__)
 
 class CoinGeckoClient(APIClient):
     def __init__(self):
@@ -17,11 +14,7 @@ class CoinGeckoClient(APIClient):
         Returns global data on the cryptocurrency market
         Docs : https://docs.coingecko.com/reference/crypto-global
         """
-        try:
-            return await self.get("/global")
-        except Exception as e:
-            logger.error(f"Failed to fetch data from CoinGecko : {e}")
-            return None
+        return await self.get("/global")
 
     async def get_market_trend(self) -> Optional[dict]:
         """
@@ -31,11 +24,7 @@ class CoinGeckoClient(APIClient):
         - Top 6 trending categories
         Docs : https://docs.coingecko.com/reference/trending-search
         """
-        try:
-            return await self.get("/search/trending")
-        except Exception as e:
-            logger.error(f"Failed to fetch data from CoinGecko : {e}")
-            return None
+        return await self.get("/search/trending")
 
 
     # === GLOBAL INFORMATIONS ABOUT BITCOIN ===
@@ -45,22 +34,14 @@ class CoinGeckoClient(APIClient):
         Returns general information about Bitcoin
         Docs : https://docs.coingecko.com/reference/coins-id
         """
-        try:
-            return await self.get("/coins/bitcoin?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false")
-        except Exception as e:
-            logger.error(f"Failed to fetch data from CoinGecko : {e}")
-            return None
+        return await self.get("/coins/bitcoin?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false")
 
     async def get_btc_price_usd(self) -> Optional[dict]:
         """
         Returns the price of Bitcoin in USD
         Docs : https://docs.coingecko.com/reference/simple-price
         """
-        try:
-            return await self.get("/simple/price?ids=bitcoin&vs_currencies=usd")
-        except Exception as e:
-            logger.error(f"Failed to fetch data from CoinGecko : {e}")
-            return None
+        return await self.get("/simple/price?ids=bitcoin&vs_currencies=usd")
 
 
 # Singleton instance for the client

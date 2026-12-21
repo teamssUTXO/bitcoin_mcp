@@ -1,10 +1,14 @@
 import random
 import asyncio
 import httpx
-from typing import Optional, Dict, Any
+from typing import Dict, Any
 import time
 
 from src.config import Config
+
+class APIError(Exception):
+    """An upstream API call failed. The message is safe to show to the model."""
+
 
 # docs = https://www.python-httpx.org/
 class APIClient:
@@ -57,8 +61,8 @@ class APIClient:
         if self.enable_cache:
             self._cache[key] = (data, time.time())
 
-    async def get(self, endpoint: str) -> Optional[Dict[Any, Any]]:
-        """GET with TTL cache"""
+    async def get(self, endpoint: str) -> Any:
+        """GET with TTL cache. Raises APIError when the call fails."""
         url = f"{self.base_url}{endpoint}"
 
         cached = self._get_from_cache(url)
@@ -66,7 +70,6 @@ class APIClient:
             return cached
 
         for attempts in range(self.max_retry + 1):
-            retryable = False
             try:
                 response = await self.client.get(url)
                 response.raise_for_status()
@@ -81,15 +84,17 @@ class APIClient:
 
             except httpx.HTTPStatusError as e:
                 status = e.response.status_code
+                body = str(e.response.text).strip()[:200]
+                if body.startswith("<"):  # HTML error page: noise for the model
+                    body = ""
+                error = f"{url} returned HTTP {status}" + (f": {body}" if body else "")
                 retryable = 500 <= status < 600
-            except (httpx.TimeoutException, httpx.NetworkError):
+            except (httpx.TimeoutException, httpx.NetworkError) as e:
+                error = f"{url} unreachable ({type(e).__name__})"
                 retryable = True
 
-
             if not self.enable_retry or not retryable or attempts >= self.max_retry:
-                return None
+                raise APIError(error)
 
             sleep_time = min(10, random.randint(0, 2**attempts)) # Exponential Backoff with Full Jitter
             await asyncio.sleep(sleep_time)
-
-        return None

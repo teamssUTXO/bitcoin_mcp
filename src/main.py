@@ -14,12 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from mcp.server.mcpserver import MCPServer
 
-from src.tools.network_tools import register_network_tools
-from src.tools.transactions_tools import register_transactions_tools
-from src.tools.addresses_tools import register_addresses_tools
-from src.tools.market_tools import register_market_tools
-from src.tools.mining_tools import register_mining_tools
-from src.tools.blocks_tools import register_blocks_tools
+from src.tools import register_tools
 
 from src.log import get_logger
 from src.api import close_all_api_clients
@@ -40,14 +35,7 @@ async def lifespan(server: MCPServer):
 mcp = MCPServer("bitcoin_mcp_server", lifespan=lifespan)
 logger.info("MCPServer instance initialized")
 
-logger.info("Initializing Tools...")
-register_network_tools(mcp)
-register_transactions_tools(mcp)
-register_addresses_tools(mcp)
-register_market_tools(mcp)
-register_mining_tools(mcp)
-register_blocks_tools(mcp)
-logger.info("Tools Initialized")
+register_tools(mcp)
 
 @mcp.custom_route("/health", methods=["GET"])
 async def health_check(request):
