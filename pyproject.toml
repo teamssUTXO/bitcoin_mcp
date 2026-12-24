@@ -1,17 +1,22 @@
 [project]
 name = "bitcoin-mcp"
 version = "0.1.0"
-description = "bitcoin mcp"
+description = "MCP server that gives AI assistants live Bitcoin data (blocks, transactions, addresses, mining, market)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "authlib==1.6.7",
-    "cachetools==7.0.1",
-    "cffi==2.0.0",
-    "cryptography==46.0.5",
-    "python-dotenv>=0.9.9",
-    "fastmcp>=3.0.0b1",
     "httpx",
-    "mcp[cli]>=1.25.0",
-    "python-multipart>=0.0.22",
+    "mcp[cli]>=2.4,<3",
 ]
+
+[project.scripts]
+bitcoin-mcp = "bitcoin_mcp.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+python_files = ["test_*.py"]

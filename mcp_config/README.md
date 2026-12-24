@@ -1,129 +1,258 @@
-# MCP Configuration Guide
+# Connect Bitcoin MCP Server to your AI client
 
-This directory contains configuration files and examples for integrating the Bitcoin MCP Server with various AI platforms.
+Two steps: install `uv` once, then paste one snippet into your AI client. No clone, no path to edit.
 
-## Table of Contents
-
-- [Claude Desktop Configuration](#claude-desktop)
-- [Other AI Platforms](#other-ai-platforms)
-- [Want to Contribute ?](#want-to-contribute)
+- [1. Install uv](#1-install-uv)
+- [2. Add the server to your client](#2-add-the-server-to-your-client)
+  - [Claude Code](#claude-code) · [Claude Desktop](#claude-desktop) · [Cursor](#cursor) · [VS Code (GitHub Copilot)](#vs-code-github-copilot) · [Windsurf](#windsurf) · [Gemini CLI](#gemini-cli) · [Codex CLI](#codex-cli) · [Any other client](#any-other-client)
+- [3. Check that it works](#3-check-that-it-works)
+- [Remote clients (ChatGPT, claude.ai…)](#remote-clients-chatgpt-claudeai)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## Claude Desktop
+## 1. Install uv
 
-### Prerequisites
+[uv](https://docs.astral.sh/uv/) downloads the server and its Python dependencies into an isolated environment. You also need [Git](https://git-scm.com/downloads).
 
-- [Claude Desktop](https://claude.ia/download) installed on your system
-- Bitcoin MCP Server downloaded and dependencies installed 
+macOS / Linux:
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
-### How to configure with uv ?
+Windows (PowerShell):
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
 
-Navigate to Bitcoin MCP Server directory and run:
+Restart your terminal (and your AI client) afterwards so they see the `uvx` command.
+
+## 2. Add the server to your client
+
+Every client starts the server with the same command:
 
 ```bash
-cd /path/to/bitcoin_mcp
-uv run mcp install src/main.py
+uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
 ```
 
-Verify the installation by follow these steps : [Verify the installation](#verify-the-installation)
+The first start downloads the server, so it can take a few seconds. Later starts are instant.
 
-### How to configure with pip (using Python directly)?
+### Claude Code
 
-You can’t configure it automatically with pip. Follow the section below for manual configuration.
+Run once in a terminal:
 
-### Manual Configuration
-
-If the automatic installation doesn't work, you can manually configure Claude Desktop.
-
-#### Configuration File Location
-
-The Claude Desktop configuration file is located at:
-
-**Windows:**
-```
-%APPDATA%\Claude\claude_desktop_config.json
+```bash
+claude mcp add --scope user bitcoin -- uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
 ```
 
-**macOS:**
-```
-~/Library/Application Support/Claude/claude_desktop_config.json
-```
+`--scope user` makes the server available in all your projects. Check it with `claude mcp get bitcoin`.
 
-**Linux:**
-```
-~/.config/Claude/claude_desktop_config.json
-```
+### Claude Desktop
 
-#### Accessing Configuration via Claude Desktop
+1. Open **Settings → Developer → Edit Config**. This opens `claude_desktop_config.json`.
+2. Add the `bitcoin` entry (keep any server you already have inside `mcpServers`):
 
-You can also access the configuration file directly from Claude Desktop:
-
-1. Open **Claude Desktop**
-2. Click the **three horizontal lines** (☰) in the top-left corner
-3. Select **File** then **Settings**
-4. Navigate to the **Developer** tab
-5. Click **Edit Developer File Configuration** and open the configuration file
-
-#### Configuration Templates
-
-Using UV :
 ```json
 {
   "mcpServers": {
-    "bitcoin_mcp_server": {
-      "command": "absolute/path/to/uv.exe",
-      "args": [
-        "run",
-        "--frozen",
-        "--with",
-        "mcp[cli]",
-        "mcp",
-        "run",
-        "absolute/path/to/bitcoin_mcp/src/main.py"
-      ]
+    "bitcoin": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
     }
   }
 }
 ```
 
-Using pip (python directly):
+3. Quit Claude Desktop completely and reopen it.
+
+If Claude Desktop reports that it cannot start `uvx`, see [`uvx` not found](#uvx-not-found).
+
+### Cursor
+
+Edit `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` in a project (that project only), or open **Cursor Settings → MCP**:
+
 ```json
 {
   "mcpServers": {
-    "bitcoin-mcp-server": {
-      "command": "absolute/path/to/bitcoin_mcp/.venv/Scripts/python.exe",
-      "args": [
-        "absolute/path/to/bitcoin_mcp/src/main.py"
-      ]
+    "bitcoin": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
     }
   }
 }
 ```
 
-⚠️ **Important**: Replace all paths with absolute paths to your actual installations. Use forward slashes `/` or escaped backslashes `\\` on Windows.
+### VS Code (GitHub Copilot)
 
-These files are also available in [claude_desktop_config.json.example](claude_desktop_config.json.example)
+Run **MCP: Open User Configuration** from the Command Palette (all workspaces), or create `.vscode/mcp.json` in a workspace. VS Code uses a `servers` key, not `mcpServers`:
 
-### Verify the installation
+```json
+{
+  "servers": {
+    "bitcoin": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+    }
+  }
+}
+```
 
-You can verify the installation by :
+Then use the tools from Copilot Chat in **Agent** mode.
 
-1. Launch or restart Claude Desktop (completely close and reopen the application)
-2. Sign in with your Anthropic account if prompted
-3. Check the MCP connection status:
+### Windsurf
 
-**✅ Success**: Look in the bottom-right corner of the Claude Desktop chat input bar for a small **"+"** button. Click it and select **"Connectors"**. You should see `bitcoin_mcp_server` listed as a connected server. Make sure the tool is toggled **on** (enabled).
+In Cascade, open the MCP settings and click **Open MCP config file** (the file's location depends on your Windsurf version). Add:
 
-**❌ Error**: If a red pop-up notification appears when launching the app, click **"View Logs"** to see the detailed error message and identify the issue.
+```json
+{
+  "mcpServers": {
+    "bitcoin": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+    }
+  }
+}
+```
 
-## Other AI Platforms
+### Gemini CLI
 
-Support for additional AI platforms is coming soon! We're working on configuration guides for:
+Add the entry to `~/.gemini/settings.json` (all projects) or `.gemini/settings.json` (one project):
 
-- ChatGPT
-- Google Gemini
+```json
+{
+  "mcpServers": {
+    "bitcoin": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+    }
+  }
+}
+```
 
-## Want to Contribute?
+Check it with `/mcp` inside Gemini CLI.
 
-If you've successfully configured the Bitcoin MCP Server with another AI platform, we'd love your contribution! Please see [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines.
+### Codex CLI
+
+Run once in a terminal:
+
+```bash
+codex mcp add bitcoin -- uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
+```
+
+Or add it to `~/.codex/config.toml` yourself (the key is `mcp_servers`, with an underscore):
+
+```toml
+[mcp_servers.bitcoin]
+command = "uvx"
+args = ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+```
+
+### Any other client
+
+Any client that supports local (stdio) MCP servers works with:
+
+- **command:** `uvx`
+- **arguments:** `--from` `git+https://github.com/teamssUTXO/bitcoin_mcp` `bitcoin-mcp`
+
+## 3. Check that it works
+
+Your client should list 23 Bitcoin tools (names starting with `get_`). Then ask it something like:
+
+> What is the current Bitcoin block height, and how full is the mempool?
+
+---
+
+## Remote clients (ChatGPT, claude.ai…)
+
+Web apps such as ChatGPT connectors or claude.ai custom connectors cannot start a command on your computer: they connect to a server URL over **HTTPS**. Run the server in HTTP mode:
+
+```bash
+uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --port 3000
+```
+
+or with Docker (see [README.Docker.md](../README.Docker.md)). The MCP endpoint is `/mcp`; `/health` answers `{"status": "healthy"}`.
+
+By default the server only listens on `127.0.0.1` and refuses requests whose `Host` or `Origin` is not localhost, so nothing outside your machine can use it. To make it reachable, opt in explicitly:
+
+| Setting | Command-line flag | Environment variable | Example |
+|---|---|---|---|
+| Address to listen on | `--host` | `BITCOIN_MCP_HOST` | `0.0.0.0` (all interfaces) |
+| Host names clients use | `--allowed-hosts` | `BITCOIN_MCP_ALLOWED_HOSTS` | `mcp.example.com` |
+| Browser apps allowed to call it (CORS) | `--allowed-origins` | `BITCOIN_MCP_ALLOWED_ORIGINS` | `https://app.example.com` |
+| Bearer token required on `/mcp` | – | `BITCOIN_MCP_AUTH_TOKEN` | output of `openssl rand -hex 32` |
+
+Lists are comma-separated. The token is read from the environment only, so it never shows up in the process list.
+
+Example, behind a reverse proxy or tunnel that serves `https://mcp.example.com`:
+
+```bash
+export BITCOIN_MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --port 3000 --allowed-hosts mcp.example.com
+```
+
+(The proxy runs on the same machine, so the server can keep listening on `127.0.0.1`.) A client that supports custom headers then connects with the token, for example Claude Code:
+
+```bash
+claude mcp add --transport http bitcoin https://mcp.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+> **Security warning:** without `BITCOIN_MCP_AUTH_TOKEN`, anyone who can reach the URL can use the server (the server logs a warning when it listens beyond localhost without a token). If your client cannot send an `Authorization` header, keep the URL private and accept that risk. The data served is public Bitcoin data, but an open server can be abused and get your IP rate-limited by the upstream APIs.
+
+---
+
+## Troubleshooting
+
+### `uvx` not found
+
+Desktop apps (Claude Desktop, Cursor, Windsurf…) do not always see the `PATH` of your terminal, so they fail with errors like `spawn uvx ENOENT`. Put the full path of `uvx` in `"command"`:
+
+- macOS / Linux: run `which uvx` (often `/Users/<you>/.local/bin/uvx` or `/home/<you>/.local/bin/uvx`).
+- Windows: run `where uvx` (often `C:\Users\<you>\.local\bin\uvx.exe`). In JSON, write it with forward slashes: `"C:/Users/<you>/.local/bin/uvx.exe"`.
+
+### The first start times out
+
+Download the server once from a terminal, then restart your client:
+
+```bash
+uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --help
+```
+
+### Update to the latest version
+
+`uvx` keeps the version it downloaded first. To get the latest one, run this once and restart your client:
+
+```bash
+uvx --refresh --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp --help
+```
+
+### Logs
+
+The server writes its logs to `~/.bitcoin_mcp/logs/server.log` (on Windows `C:\Users\<you>\.bitcoin_mcp\logs\server.log`). To use another folder, set `BITCOIN_MCP_LOG_DIR` in the client's `env` block:
+
+```json
+"bitcoin": {
+  "command": "uvx",
+  "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"],
+  "env": { "BITCOIN_MCP_LOG_DIR": "/path/to/logs" }
+}
+```
+
+Claude Desktop also shows its own MCP logs from **Settings → Developer**.
+
+### Running from a local clone (developers)
+
+After `git clone` and `uv sync`, point your client to your copy instead of GitHub:
+
+```json
+"bitcoin": {
+  "command": "uv",
+  "args": ["--directory", "/absolute/path/to/bitcoin_mcp", "run", "bitcoin-mcp"]
+}
+```
+
+---
+
+## Want to contribute?
+
+If you've configured the Bitcoin MCP Server with another AI client, we'd love your contribution! Please see [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines.

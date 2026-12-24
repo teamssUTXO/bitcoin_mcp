@@ -98,157 +98,122 @@ You can use these examples :
 
 ## 🚀 Installation
 
-### Prerequisites
+### Quick start (recommended)
 
-- **Python 3.12** installed on your system
-- **UV** package manager (obligatory)
-- An MCP-compatible AI client (e.g., Claude Desktop)
+1. **Install [uv](https://docs.astral.sh/uv/)** (and [Git](https://git-scm.com/downloads) if you don't have it):
 
-### Option 1: Using UV (Recommended)
+   - macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 
-1. **Install UV** (if not already installed) UV is a fast Python package installer and resolver.
+2. **Add the server to your AI client.** Every client runs the same command, nothing to clone:
 
-- Linux :
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+   ```bash
+   uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
+   ```
 
-- Windows :
-```bash
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-Restart your command-line window after installing this.
+   For example, in Claude Code:
 
-2. **Clone the repository**:
+   ```bash
+   claude mcp add --scope user bitcoin -- uvx --from git+https://github.com/teamssUTXO/bitcoin_mcp bitcoin-mcp
+   ```
+
+   or in Claude Desktop, Cursor, Windsurf and Gemini CLI (`mcpServers` in their config file):
+
+   ```json
+   {
+     "mcpServers": {
+       "bitcoin": {
+         "command": "uvx",
+         "args": ["--from", "git+https://github.com/teamssUTXO/bitcoin_mcp", "bitcoin-mcp"]
+       }
+     }
+   }
+   ```
+
+👉 **Step-by-step instructions for each client** (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, Codex CLI, ChatGPT and other remote clients) and troubleshooting: [mcp_config/README.md](mcp_config/README.md).
+
+### From source (developers)
+
 ```bash
 git clone https://github.com/teamssUTXO/bitcoin_mcp.git
 cd bitcoin_mcp
+uv sync
+uv run bitcoin-mcp            # stdio, what MCP clients use
+uv run bitcoin-mcp --port 3000  # Streamable HTTP on http://localhost:3000/mcp
 ```
 
-3. **Install dependencies**:
-```bash
-uv venv
-uv pip install -e .
-```
+With pip instead of uv: `pip install -r requirements.txt && pip install --no-deps .`, then run `bitcoin-mcp`.
 
-4. **Install to Claude Desktop**:
-```bash
-uv run mcp install src/main.py
-```
+### Docker
 
-Check [How to configure MCP Server](mcp_config/README.md)
+See [README.Docker.md](README.Docker.md). The container serves Streamable HTTP on port 3000.
 
-### Option 2: Using Python/Pip
+### HTTP mode
 
-1. **Clone the repository**:
-```bash
-git clone https://github.com/teamssutxo/bitcoin_mcp.git
-cd bitcoin_mcp
-```
+`bitcoin-mcp --port <port>` (or `-p`) serves Streamable HTTP instead of stdio:
 
-2. **Create a virtual environment** (recommended):
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: .\venv\Scripts\activate
-```
-
-3. **Install dependencies**:
-```bash
-pip install -r requirements.txt
-```
-
-4. **Run the server with Claude Desktop**:
-
-Follow the Claude configuration guide: : [Config.README.md](mcp_config/README.md)
-
-### Option 3: Using Docker
-
-See [README.Docker.md](README.Docker.md) for detailed Docker deployment instructions.
-
-### Check server health
-
-To check that the server is working correctly, use the endpoint `/health`.
-
-### Port Configuration
-
-Customize the port with `--port 8000` or `-p 8000`. Default: 3000.
+- MCP endpoint: `/mcp`
+- Health check: `/health`
+- Listens on `127.0.0.1` by default; see [HTTP mode security](#http-mode-security) before exposing it.
 
 ---
 
 ## 🛠️ Available Tools
 
-The Bitcoin MCP Server provides the following tools organized by category:
+The Bitcoin MCP Server provides 23 read-only tools, organized by category:
 
-### 📬 Address Tools
+### 🌐 Network
 
-- `get_address_overview` 
-- `get_info_about_address`
+- `get_network_overview`: height, price, hashrate, difficulty, last 24h activity, mempool, supply
+- `get_recommended_fees`: fee rates for ~10 min, ~30 min, ~1 h and economy
+- `get_network_health`: health score and the indicators behind it
 
-### 📦 Block Tools
+### 📦 Blocks
 
-- `get_10_latest_blocks_informations` 
-- `get_block_hash_with_height`
-- `get_summary_of_latest_block`
+- `get_latest_block`: the most recent block
+- `get_latest_blocks`: the last 10 blocks, one line each
+- `get_block_hash`: hash of the block at a given height
 
-### 💸 Transaction Tools
+### 💸 Transactions
 
-- `get_bitcoin_transaction_infos`
-- `get_transaction_input_output`
-- `get_transactions_of_address`
+- `get_transaction`: status, amount, fee and fee rate, size
+- `get_transaction_flow`: every input and output with amounts and addresses
+- `get_address_transactions`: recent transactions of an address (`limit`, default 10)
 
-### 💰 Market Tools
+### 📬 Addresses
 
-- `get_bitcoin_price_usd`
-- `get_bitcoin_market_data`
-- `get_cryptomarket_overview`
-- `get_bitcoin_market_sentiment`
-- `get_trending_coins`
-- `get_trending_categories`
-- `get_trending_nfts`
+- `get_address_details`: balances (confirmed and pending), category, activity, outputs
+- `get_address_summary`: balance, total received and sent, transaction count
 
-### ⛏️ Mining Tools
+### 💰 Market
 
-- `get_mining_pools_hashrates_3month`
-- `get_top_10_mining_pools_rank`
-- `get_bitcoin_network_mining_pools_statistics`
-- `get_top1_mining_pool`
-- `get_mining_pool_by_slugl`
+- `get_bitcoin_price`: current price in USD
+- `get_bitcoin_market_data`: market cap, supply, highs and lows, price changes
+- `get_bitcoin_sentiment`: community votes and 7-day Fear & Greed Index
+- `get_crypto_market_overview`: whole crypto market
+- `get_trending_coins`, `get_trending_categories`, `get_trending_nfts`: what is trending on CoinGecko
 
-### 🌐 Network Tools
+### ⛏️ Mining
 
-- `get_bitcoin_network_overview`
-- `get_bitcoin_network_recommended_fees`
-- `get_bitcoin_network_health`
+- `get_mining_pools_ranking`: top 10 pools by blocks mined (3 months)
+- `get_mining_pools_hashrate`: top 10 pools by hashrate (3 months)
+- `get_top_mining_pool`: the #1 pool
+- `get_mining_pool`: one pool by slug
+- `get_mining_statistics`: concentration of mining
 
-Total: **20+ tools** and growing!
-
-For detailed tool documentation, see the inline help in each tool module or use the MCP Inspector.
+Each tool's description, as the AI sees it, is in `src/bitcoin_mcp/tools/`. You can also browse them with the MCP Inspector.
 
 ---
 
 ## ⚙️ Configuration
 
-### Quick Setup for Claude Desktop
+### Connect an AI client
 
-After installation, configure Claude Desktop to use the Bitcoin MCP Server:
-```bash
-uv run mcp install src/main.py
-```
-
-This command automatically:
-- Detects your Claude Desktop installation
-- Creates the necessary configuration
-- Registers all Bitcoin tools
-
-**Then restart Claude Desktop** to activate the server.
-
-### Manual Configuration for Claude Desktop
-
-For detailed manual configuration instructions for Claude Desktop and other platforms, see [how to configure MCP Server](mcp_config/README.md).
+See [mcp_config/README.md](mcp_config/README.md).
 
 ### Configure the Server
 
-You can customize the server behavior by editing the configuration file located at `src/config.py`.
+You can customize the server behavior by editing `src/bitcoin_mcp/config.py` (when running from source).
 
 #### Available Configuration Options
 
@@ -256,7 +221,6 @@ You can customize the server behavior by editing the configuration file located 
 - `MEMPOOL_API_URL`: Mempool.space API endpoint (default: `https://mempool.space/api`)
 - `COINGECKO_API_URL`: CoinGecko API endpoint (default: `https://api.coingecko.com/api/v3`)
 - `BLOCKCHAIN_INFO_API_URL`: Blockchain.info API endpoint (default: `https://blockchain.info`)
-- `HIRO_API_URL`: Hiro API endpoint (default: `https://api.hiro.so`)
 - `ALTERNATIVE_API_URL`: Alternative.me API endpoint (default: `https://api.alternative.me`)
 
 **Bitcoin Constants**
@@ -266,7 +230,9 @@ You can customize the server behavior by editing the configuration file located 
 - `ENABLE_CACHE`: Enable response caching (default: `True`)
 - `ENABLE_RETRY`: Enable automatic retries on failures (default: `True`)
 - `CACHE_TTL_TIME`: Cache time-to-live in seconds (default: `60`)
+- `CACHE_MAX_ENTRIES`: Maximum cached responses per API client; the least recently used is dropped beyond it (default: `128`)
 - `MAX_RETRIES`: Maximum retry attempts for failed requests (default: `3`)
+- `RATE_LIMIT_MAX_WAIT`: On HTTP 429, wait at most this many seconds as asked by `Retry-After` before retrying; a longer wait fails right away with a clear message (default: `10`)
 
 **Timeout Settings**
 - `API_CONNECT_TIMEOUT`: Connection timeout in seconds (default: `5.0`)
@@ -276,14 +242,14 @@ You can customize the server behavior by editing the configuration file located 
 
 **Logging Configuration**
 - `LOGGER_NAME`: Logger name (default: `"bitcoin_mcp_server"`)
-- `LOG_DIR`: Directory for log files (default: `"../logs"`)
+- `LOG_DIR`: Directory for log files (default: `~/.bitcoin_mcp/logs`, or the `BITCOIN_MCP_LOG_DIR` environment variable)
 - `LOG_LEVEL`: Logging level - `DEBUG`, `INFO`, `WARNING`, `ERROR` (default: `"INFO"`)
 - `LOGGER_BACKUP_COUNT`: Number of log files to retain (default: `30`)
 - `LOGGER_CONSOLE_OUTPUT`: Enable console logging (default: `True`)
 
 #### How to Modify
 
-Edit `src/config.py` and change the values:
+Edit `src/bitcoin_mcp/config.py` and change the values:
 ```python
 # Example: Increase cache time and reduce retries
 CACHE_TTL_TIME: int = 300  # 5 minutes instead of 1
@@ -341,11 +307,9 @@ Using MCP servers **will consume more tokens** from your AI assistant's message 
 
 While the APIs are free, rate limits apply. Intensive usage may result in temporary blocks. Please refer to the client website for specific API usage limits.
 
-### CORS
+### HTTP mode security
 
-The current configuration allows requests from any origin, which is acceptable for local development but should be explicitly restricted before any production deployment.
-
-Note also that combining `allow_origins=["*"]` with `allow_credentials=True` is technically invalid per the CORS spec — browsers will reject credentialed cross-origin requests when the origin is a wildcard. Consider either disabling credentials or explicitly listing allowed origins.
+In HTTP mode (`--port`) the server listens on `127.0.0.1` only, rejects requests whose `Host` or `Origin` header is not localhost (DNS rebinding protection), and answers CORS only for localhost origins, without credentials. Exposing it is opt-in: `--host`, `--allowed-hosts`, `--allowed-origins`, and a bearer token in `BITCOIN_MCP_AUTH_TOKEN`. See [Remote clients](mcp_config/README.md#remote-clients-chatgpt-claudeai).
 
 ---
 
