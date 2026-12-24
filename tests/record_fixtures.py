@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 from bitcoin_mcp.api.client import APIClient  # noqa: E402
-from bitcoin_mcp.api.mempool_client import get_mempool_client  # noqa: E402
+from bitcoin_mcp.api.mempool import get_mempool_client  # noqa: E402
 from bitcoin_mcp.api import close_all_api_clients  # noqa: E402
 from bitcoin_mcp.core.blocks import BlockAnalyzer  # noqa: E402
 from bitcoin_mcp.core.market import MarketAnalyzer  # noqa: E402

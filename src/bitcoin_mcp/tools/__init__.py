@@ -12,23 +12,23 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from bitcoin_mcp.api.client import APIError
 from bitcoin_mcp.tools import (
-    addresses_tools,
-    blocks_tools,
-    market_tools,
-    mining_tools,
-    network_tools,
-    transactions_tools,
+    addresses,
+    blocks,
+    market,
+    mining,
+    network,
+    transactions,
 )
 
 logger = logging.getLogger(__name__)
 
 ALL_TOOLS = (
-    *network_tools.TOOLS,
-    *transactions_tools.TOOLS,
-    *addresses_tools.TOOLS,
-    *market_tools.TOOLS,
-    *mining_tools.TOOLS,
-    *blocks_tools.TOOLS,
+    *network.TOOLS,
+    *transactions.TOOLS,
+    *addresses.TOOLS,
+    *market.TOOLS,
+    *mining.TOOLS,
+    *blocks.TOOLS,
 )
 
 

@@ -69,13 +69,13 @@ class TestImports(unittest.TestCase):
         """Test API client imports"""
         try:
             from bitcoin_mcp.api.client import APIClient, APIError
-            from bitcoin_mcp.api.mempool_client import MempoolClient, get_mempool_client
-            from bitcoin_mcp.api.blockchain_client import (
+            from bitcoin_mcp.api.mempool import MempoolClient, get_mempool_client
+            from bitcoin_mcp.api.blockchain import (
                 BlockchainClient,
                 get_blockchain_client,
             )
-            from bitcoin_mcp.api.coingecko_client import CoinGeckoClient, get_coingecko_client
-            from bitcoin_mcp.api.alternative_client import (
+            from bitcoin_mcp.api.coingecko import CoinGeckoClient, get_coingecko_client
+            from bitcoin_mcp.api.alternative import (
                 AlternativeClient,
                 get_alternative_client,
             )
@@ -87,18 +87,18 @@ class TestImports(unittest.TestCase):
     def test_import_data_classes(self):
         """Test data classes imports"""
         try:
-            from bitcoin_mcp.data.network_dataclasses import DataNetworkState, DataNetworkFees
-            from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo
-            from bitcoin_mcp.data.blocks_dataclasses import DataLatestBlock, DataLatestBlocks
-            from bitcoin_mcp.data.addresses_dataclasses import (
+            from bitcoin_mcp.model.network import DataNetworkState, DataNetworkFees
+            from bitcoin_mcp.model.transactions import DataTransactionInfo
+            from bitcoin_mcp.model.blocks import DataLatestBlock, DataLatestBlocks
+            from bitcoin_mcp.model.addresses import (
                 DataOverviewAddress,
                 DataInfosAddress,
             )
-            from bitcoin_mcp.data.market_dataclasses import (
+            from bitcoin_mcp.model.market import (
                 DataMarketOverview,
                 DataBitcoinPriceUSD,
             )
-            from bitcoin_mcp.data.mining_dataclasses import DataRankingMiningPools
+            from bitcoin_mcp.model.mining import DataRankingMiningPools
 
             self.assertIsNotNone(DataNetworkState)
         except ImportError as e:
@@ -583,7 +583,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_network_state_from_data(self):
         """Test DataNetworkState.from_data() with valid data"""
-        from bitcoin_mcp.data.network_dataclasses import DataNetworkState
+        from bitcoin_mcp.model.network import DataNetworkState
 
         state = DataNetworkState.from_data(
             981072,
@@ -602,7 +602,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_network_fees_from_data(self):
         """Test DataNetworkFees.from_data() with valid data"""
-        from bitcoin_mcp.data.network_dataclasses import DataNetworkFees
+        from bitcoin_mcp.model.network import DataNetworkFees
 
         test_data = {
             "fastestFee": 10,
@@ -622,7 +622,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_transaction_info_from_data(self):
         """Test DataTransactionInfo.from_data() with valid data"""
-        from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo
+        from bitcoin_mcp.model.transactions import DataTransactionInfo
 
         test_data = {
             "vin": [],
@@ -640,7 +640,7 @@ class TestDataClasses(unittest.TestCase):
 
     def test_data_class_handles_missing_keys(self):
         """Test that data classes handle missing keys gracefully"""
-        from bitcoin_mcp.data.network_dataclasses import DataNetworkState
+        from bitcoin_mcp.model.network import DataNetworkState
 
         # Empty responses - should use default values
         state = DataNetworkState.from_data(0, {}, {}, {}, {}, {})
@@ -713,7 +713,7 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
 
     def test_data_class_invalid_data_type(self):
         """Test data class with invalid data type"""
-        from bitcoin_mcp.data.network_dataclasses import DataNetworkFees
+        from bitcoin_mcp.model.network import DataNetworkFees
 
         # Pass empty dict to check default behavior
         try:

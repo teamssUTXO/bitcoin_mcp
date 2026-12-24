@@ -1,8 +1,8 @@
 from typing import Optional
 
-from bitcoin_mcp.api.mempool_client import get_mempool_client
+from bitcoin_mcp.api.mempool import get_mempool_client
 
-from bitcoin_mcp.data.mining_dataclasses import DataRankingMiningPools, DataHashratesMiningPools, DataMiningPoolBySlug
+from bitcoin_mcp.model.mining import DataRankingMiningPools, DataHashratesMiningPools, DataMiningPoolBySlug
 
 
 class MiningPoolAnalyzer:

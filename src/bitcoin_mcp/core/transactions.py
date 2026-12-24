@@ -2,11 +2,11 @@ from typing import Optional
 import math
 from datetime import datetime, timezone
 
-from bitcoin_mcp.api.mempool_client import get_mempool_client
-from bitcoin_mcp.api.blockchain_client import get_blockchain_client
+from bitcoin_mcp.api.mempool import get_mempool_client
+from bitcoin_mcp.api.blockchain import get_blockchain_client
 
-from bitcoin_mcp.data.transactions_dataclasses import DataTransactionInfo, DataTxInOut, DataTxOutput, DataTxInput
-from bitcoin_mcp.data.transactions_dataclasses import DataTransactionsAddress
+from bitcoin_mcp.model.transactions import DataTransactionInfo, DataTxInOut, DataTxOutput, DataTxInput
+from bitcoin_mcp.model.transactions import DataTransactionsAddress
 
 from bitcoin_mcp.config import Config
 

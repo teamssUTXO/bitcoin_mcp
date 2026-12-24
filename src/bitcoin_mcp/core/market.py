@@ -2,10 +2,10 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Optional
 
-from bitcoin_mcp.api.coingecko_client import get_coingecko_client
-from bitcoin_mcp.api.alternative_client import get_alternative_client
+from bitcoin_mcp.api.coingecko import get_coingecko_client
+from bitcoin_mcp.api.alternative import get_alternative_client
 
-from bitcoin_mcp.data.market_dataclasses import DataMarketOverview, DataBitcoinOverview, DataBitcoinMarket, \
+from bitcoin_mcp.model.market import DataMarketOverview, DataBitcoinOverview, DataBitcoinMarket, \
     DataBitcoinMarketSentiment, DataTrendingCategories, DataTrendingCoins, DataTrendingNFTs, DataBitcoinPriceUSD
 
 

@@ -62,18 +62,18 @@ bitcoin_mcp/
 │   └── bitcoin_mcp/                  # The package (`bitcoin-mcp` command = main.py:main)
 │       ├── api/                      # HTTP clients for the data providers
 │       │   ├── client.py             # Base client: cache, retries, raises APIError
-│       │   ├── mempool_client.py     # mempool.space
-│       │   ├── blockchain_client.py  # blockchain.info (latest block, address history)
-│       │   ├── coingecko_client.py   # CoinGecko (market data)
-│       │   └── alternative_client.py # alternative.me (Fear & Greed)
+│       │   ├── mempool.py            # mempool.space
+│       │   ├── blockchain.py         # blockchain.info (latest block, address history)
+│       │   ├── coingecko.py          # CoinGecko (market data)
+│       │   └── alternative.py        # alternative.me (Fear & Greed)
 │       ├── core/                     # Analyzers: turn API data into markdown for the LLM
-│       ├── data/                     # Dataclasses parsing the API responses
+│       ├── model/                    # Dataclasses parsing the API responses
 │       ├── tools/                    # MCP tools; __init__.py registers them with one wrapper
 │       ├── config.py                 # Settings
 │       ├── log.py                    # Logging setup
 │       └── main.py                   # Server entry point (stdio or --port for HTTP)
 ├── tests/
-│   ├── unit_tests.py                 # Config, logger, API client, tool layer
+│   ├── test_unit.py                  # Config, logger, API client, tool layer
 │   ├── test_analyzers.py             # Analyzer outputs on recorded API responses
 │   ├── record_fixtures.py            # Re-records tests/fixtures/
 │   └── fixtures/
@@ -136,7 +136,7 @@ Run the unit tests with `uv run --with pytest pytest` (analyzer tests replay rea
 ### Adding a New Bitcoin Client
 
 1. Create API client in `src/bitcoin_mcp/api/`
-2. Define dataclasses in `src/bitcoin_mcp/data/`
+2. Define dataclasses in `src/bitcoin_mcp/model/`
 3. Implement logic in `src/bitcoin_mcp/core/`
 4. Create MCP tools in `src/bitcoin_mcp/tools/`: plain async functions returning a string, listed in the module's `TOOLS` tuple
 5. Add that `TOOLS` tuple to `ALL_TOOLS` in `src/bitcoin_mcp/tools/__init__.py`
@@ -146,11 +146,11 @@ Errors: let exceptions propagate. `APIClient.get` raises `APIError` when a call 
 
 Example: Adding Lightning Network Support
 ```
-1. Create: src/bitcoin_mcp/api/lightning_client.py
-2. Create: src/bitcoin_mcp/data/lightning_dataclasses.py
+1. Create: src/bitcoin_mcp/api/lightning.py
+2. Create: src/bitcoin_mcp/model/lightning.py
 3. Create: src/bitcoin_mcp/core/lightning.py
-4. Create: src/bitcoin_mcp/tools/lightning_tools.py
-5. Update: src/bitcoin_mcp/tools/__init__.py (add lightning_tools.TOOLS to ALL_TOOLS)
+4. Create: src/bitcoin_mcp/tools/lightning.py
+5. Update: src/bitcoin_mcp/tools/__init__.py (add lightning.TOOLS to ALL_TOOLS)
 6. Update: README.md (document new features)
 ```
 

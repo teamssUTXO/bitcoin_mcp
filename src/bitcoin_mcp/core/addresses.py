@@ -1,7 +1,7 @@
 from typing import Optional
-from bitcoin_mcp.api.blockchain_client import get_blockchain_client
-from bitcoin_mcp.api.mempool_client import get_mempool_client
-from bitcoin_mcp.data.addresses_dataclasses import DataOverviewAddress, DataInfosAddress
+from bitcoin_mcp.api.blockchain import get_blockchain_client
+from bitcoin_mcp.api.mempool import get_mempool_client
+from bitcoin_mcp.model.addresses import DataOverviewAddress, DataInfosAddress
 from bitcoin_mcp.config import Config
 
 

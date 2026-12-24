@@ -19,4 +19,4 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-python_files = ["test_*.py", "unit_tests.py"]
+python_files = ["test_*.py"]
